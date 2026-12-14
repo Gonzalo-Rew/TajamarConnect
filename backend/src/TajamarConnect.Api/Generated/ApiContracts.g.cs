@@ -26,9 +26,1387 @@ namespace TajamarConnect.Api.Generated
 {
     using System = global::System;
 
-    
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
 
-    
+    public abstract class AuthControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Inicia sesión validando credenciales en el portal institucional
+        /// </summary>
+        /// <returns>Sesión iniciada correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/auth/login")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<AuthSessionDto>> Auth_Login([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] LoginRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Cierra o revoca la sesión activa del usuario
+        /// </summary>
+        /// <returns>Sesión cerrada correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/auth/logout")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<StatusMessageDto>> Auth_Logout(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Rehidrata al usuario autenticado con sus datos institucionales, curso activo y perfil satélite
+        /// </summary>
+        /// <returns>Usuario autenticado rehidratado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/auth/me")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<AuthenticatedUserDto>> Auth_Me(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class UsuariosControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista usuarios activos matriculados en el curso activo junto a su IDCURSOSUSUARIOS
+        /// </summary>
+        /// <returns>Lista de usuarios activos del curso activo</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/usuarios")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<UsuarioCampusDto>>> Usuarios_List(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class PerfilControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Devuelve el perfil completo del alumno autenticado, curso actual y contadores
+        /// </summary>
+        /// <returns>Perfil completo del usuario autenticado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/perfil")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<PerfilCompletoDto>> Perfil_Get(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Actualiza observaciones y vehículo para el IDCURSOSUSUARIOS autenticado (UPSERT)
+        /// </summary>
+        /// <returns>Perfil actualizado correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/perfil")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<PerfilCompletoDto>> Perfil_Update([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdatePerfilRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class CategoriasControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Devuelve las categorías predefinidas con ACTIVA = 1
+        /// </summary>
+        /// <returns>Lista de categorías activas</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/categorias")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<CategoriaDto>>> Categorias_List(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class EventosControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista eventos con categorías, asistentes y equipos de hackathon
+        /// </summary>
+        /// <returns>Lista de eventos</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/eventos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<EventoDto>>> Eventos_List([Microsoft.AspNetCore.Mvc.FromQuery] int? mes, [Microsoft.AspNetCore.Mvc.FromQuery] int? anio, [Microsoft.AspNetCore.Mvc.FromQuery] EventoTipo? tipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Crea un evento abierto o un hackathon e inscribe al creador
+        /// </summary>
+        /// <returns>Evento creado correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EventoDetalleDto>> Eventos_Create([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateEventoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Obtiene el detalle completo de un evento o hackathon incluyendo trayectos vinculados
+        /// </summary>
+        /// <returns>Detalle del evento</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EventoDetalleDto>> Eventos_GetById([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+        /// </summary>
+        /// <returns>Evento actualizado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EventoDetalleDto>> Eventos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEventoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+        /// </summary>
+        /// <returns>Evento eliminado correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Eventos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Inscribe al IDCURSOSUSUARIOS autenticado en el evento
+        /// </summary>
+        /// <returns>Asistencia registrada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/asistencia")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<AsistenteEventoDto>> Eventos_Attend([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Cancela asistencia al evento (bloquea con 409 si es IDOWNER de un equipo en ese hackathon)
+        /// </summary>
+        /// <returns>Asistencia cancelada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/asistencia")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Eventos_CancelAttendance([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class EquiposControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
+        /// </summary>
+        /// <returns>Equipo creado correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Create([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+        /// </summary>
+        /// <returns>Equipo actualizado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+        /// </summary>
+        /// <returns>Equipo eliminado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Une directamente al usuario autenticado al equipo si hay plazas libres
+        /// </summary>
+        /// <returns>Usuario unido al equipo</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/unirse")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Join([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
+        /// </summary>
+        /// <returns>Salida del equipo completada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/salir")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Leave([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Acepta o rechaza una invitación pendiente al equipo
+        /// </summary>
+        /// <returns>Respuesta a invitación procesada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/responder")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_RespondInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondInvitationRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Retira una invitación pendiente concreta (solo IDOWNER)
+        /// </summary>
+        /// <returns>Invitación retirada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/{idCursosUsuarios}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_CancelInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idCursosUsuarios, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+        /// </summary>
+        /// <returns>Liderazgo transferido</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/owner")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_TransferOwner([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] TransferOwnerRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class TrayectosControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista trayectos compartidos con filtros opcionales
+        /// </summary>
+        /// <returns>Lista de trayectos</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/trayectos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<TrayectoDto>>> Trayectos_List([Microsoft.AspNetCore.Mvc.FromQuery] bool? disponibles, [Microsoft.AspNetCore.Mvc.FromQuery] bool? dividirGastos, [Microsoft.AspNetCore.Mvc.FromQuery] bool? mios, [Microsoft.AspNetCore.Mvc.FromQuery] int? idEvento, [Microsoft.AspNetCore.Mvc.FromQuery] string? q, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Publica un nuevo trayecto compartido
+        /// </summary>
+        /// <returns>Trayecto publicado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/trayectos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_Create([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Obtiene el detalle de un trayecto concreto
+        /// </summary>
+        /// <returns>Detalle del trayecto</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_GetById([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+        /// </summary>
+        /// <returns>Trayecto actualizado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+        /// </summary>
+        /// <returns>Trayecto eliminado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Trayectos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Crea una solicitud pendiente para un trayecto y notifica al conductor
+        /// </summary>
+        /// <returns>Solicitud creada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}/solicitudes")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<SolicitudTrayectoDto>> Trayectos_CreateSolicitud([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Retira la solicitud propia del pasajero autenticado en el trayecto
+        /// </summary>
+        /// <returns>Solicitud retirada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}/solicitudes/mia")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Trayectos_CancelMySolicitud([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+        /// </summary>
+        /// <returns>Solicitud actualizada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<SolicitudTrayectoDto>> Trayectos_RespondSolicitud([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idSolicitud, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondSolicitudTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class NotificacionesControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista las notificaciones del usuario autenticado y el total de no leídas
+        /// </summary>
+        /// <returns>Bandeja de notificaciones</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/notificaciones")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<BandejaNotificacionesDto>> Notificaciones_List(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Marca una notificación propia como leída
+        /// </summary>
+        /// <returns>Notificación marcada como leída</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/notificaciones/{idNotificacion}/leida")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<NotificacionDto>> Notificaciones_MarkRead([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idNotificacion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Marca todas las notificaciones del usuario autenticado como leídas
+        /// </summary>
+        /// <returns>Notificaciones marcadas como leídas</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/notificaciones/leer-todas")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<StatusMessageDto>> Notificaciones_MarkAllRead(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina una notificación propia de la bandeja del usuario
+        /// </summary>
+        /// <returns>Notificación eliminada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/notificaciones/{idNotificacion}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Notificaciones_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idNotificacion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class ActividadControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista el historial personal de actividad del usuario autenticado
+        /// </summary>
+        /// <returns>Historial de actividad del usuario</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/actividad")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<HistorialActividadDto>>> Actividad_List([Microsoft.AspNetCore.Mvc.FromQuery] ActividadCategoria? categoria, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ProblemDetailsDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Title { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public int Status { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("detail")]
+        public string? Detail { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class StatusMessageDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Message { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class LoginRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Email { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("password")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Password { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CursoResumenDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCurso")]
+        public int IdCurso { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaInicio")]
+        public System.DateTimeOffset? FechaInicio { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaFin")]
+        public System.DateTimeOffset? FechaFin { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("activo")]
+        public bool Activo { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PerfilSateliteDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idPerfil")]
+        public int? IdPerfil { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observaciones")]
+        public string? Observaciones { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("vehiculo")]
+        public string? Vehiculo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaActualizacion")]
+        public System.DateTimeOffset? FechaActualizacion { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AuthenticatedUserDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuario")]
+        public int IdUsuario { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidos")]
+        public string? Apellidos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Email { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagen")]
+        public string? Imagen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idRole")]
+        public int? IdRole { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("role")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Role { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("estado")]
+        public bool Estado { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("curso")]
+        public CursoResumenDto? Curso { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("perfil")]
+        public PerfilSateliteDto? Perfil { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AuthSessionDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("token")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Token { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("user")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public AuthenticatedUserDto User { get; set; } = new AuthenticatedUserDto();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UsuarioCampusDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuario")]
+        public int IdUsuario { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidos")]
+        public string? Apellidos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Email { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagen")]
+        public string? Imagen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("role")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Role { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCurso")]
+        public int? IdCurso { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("curso")]
+        public string? Curso { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observaciones")]
+        public string? Observaciones { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("vehiculo")]
+        public string? Vehiculo { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PerfilContadoresDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("eventosInscritos")]
+        public int EventosInscritos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("eventosOrganizados")]
+        public int EventosOrganizados { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("trayectosComoConductor")]
+        public int TrayectosComoConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("trayectosComoPasajero")]
+        public int TrayectosComoPasajero { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PerfilCompletoDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("usuario")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public AuthenticatedUserDto Usuario { get; set; } = new AuthenticatedUserDto();
+
+        [System.Text.Json.Serialization.JsonPropertyName("contadores")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public PerfilContadoresDto Contadores { get; set; } = new PerfilContadoresDto();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UpdatePerfilRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("observaciones")]
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string? Observaciones { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("vehiculo")]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string? Vehiculo { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CategoriaDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCategoria")]
+        public int IdCategoria { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("colorClave")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ColorClave { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("activa")]
+        public bool Activa { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum EventoTipo
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"evento")]
+        Evento = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"hackathon")]
+        Hackathon = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AsistenteEventoDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idAsistencia")]
+        public int IdAsistencia { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuario")]
+        public int? IdUsuario { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidos")]
+        public string? Apellidos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string? Email { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagen")]
+        public string? Imagen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaInscripcion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaInscripcion { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum MiembroEquipoEstado
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"confirmado")]
+        Confirmado = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"pendiente")]
+        Pendiente = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MiembroEquipoHackathonDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idMiembroEquipo")]
+        public int IdMiembroEquipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEquipo")]
+        public int IdEquipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuario")]
+        public int? IdUsuario { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidos")]
+        public string? Apellidos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string? Email { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagen")]
+        public string? Imagen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("estado")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public MiembroEquipoEstado Estado { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class EquipoHackathonDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEquipo")]
+        public int IdEquipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ideaProyecto")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string IdeaProyecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxMiembros")]
+        public int MaxMiembros { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idOwner")]
+        public int IdOwner { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombreOwner")]
+        public string? NombreOwner { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("miembros")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<MiembroEquipoHackathonDto> Miembros { get; set; } = new System.Collections.Generic.List<MiembroEquipoHackathonDto>();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class EventoDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("descripcion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Descripcion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tipo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public EventoTipo Tipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraFin")]
+        public System.DateTimeOffset? FechaHoraFin { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ubicacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Ubicacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxPorGrupo")]
+        public int? MaxPorGrupo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idOrganizador")]
+        public int IdOrganizador { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombreOrganizador")]
+        public string? NombreOrganizador { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("categorias")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<CategoriaDto> Categorias { get; set; } = new System.Collections.Generic.List<CategoriaDto>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("asistentes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<AsistenteEventoDto> Asistentes { get; set; } = new System.Collections.Generic.List<AsistenteEventoDto>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("equipos")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<EquipoHackathonDto> Equipos { get; set; } = new System.Collections.Generic.List<EquipoHackathonDto>();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class EventoDetalleDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("descripcion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Descripcion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tipo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public EventoTipo Tipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraFin")]
+        public System.DateTimeOffset? FechaHoraFin { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ubicacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Ubicacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxPorGrupo")]
+        public int? MaxPorGrupo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idOrganizador")]
+        public int IdOrganizador { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombreOrganizador")]
+        public string? NombreOrganizador { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("categorias")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<CategoriaDto> Categorias { get; set; } = new System.Collections.Generic.List<CategoriaDto>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("asistentes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<AsistenteEventoDto> Asistentes { get; set; } = new System.Collections.Generic.List<AsistenteEventoDto>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("equipos")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<EquipoHackathonDto> Equipos { get; set; } = new System.Collections.Generic.List<EquipoHackathonDto>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("trayectos")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<TrayectoDto> Trayectos { get; set; } = new System.Collections.Generic.List<TrayectoDto>();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreateEventoRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("descripcion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(1000)]
+        public string Descripcion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tipo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public EventoTipo Tipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraFin")]
+        public System.DateTimeOffset? FechaHoraFin { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ubicacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Ubicacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxPorGrupo")]
+        public int? MaxPorGrupo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("categoriaIds")]
+        public System.Collections.Generic.List<int>? CategoriaIds { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UpdateEventoRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("descripcion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(1000)]
+        public string Descripcion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tipo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public EventoTipo Tipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraFin")]
+        public System.DateTimeOffset? FechaHoraFin { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ubicacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Ubicacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxPorGrupo")]
+        public int? MaxPorGrupo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("categoriaIds")]
+        public System.Collections.Generic.List<int>? CategoriaIds { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreateEquipoHackathonRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ideaProyecto")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string IdeaProyecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxMiembros")]
+        [System.ComponentModel.DataAnnotations.Range(2, int.MaxValue)]
+        public int MaxMiembros { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("invitedIds")]
+        public System.Collections.Generic.List<int>? InvitedIds { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UpdateEquipoHackathonRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        public string Nombre { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("ideaProyecto")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string IdeaProyecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxMiembros")]
+        [System.ComponentModel.DataAnnotations.Range(2, int.MaxValue)]
+        public int MaxMiembros { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("memberIds")]
+        public System.Collections.Generic.List<int>? MemberIds { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("invitedIds")]
+        public System.Collections.Generic.List<int>? InvitedIds { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum InvitationDecision
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"accepted")]
+        Accepted = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"declined")]
+        Declined = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RespondInvitationRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("decision")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public InvitationDecision Decision { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TransferOwnerRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("nuevoOwnerIdCursosUsuarios")]
+        public int NuevoOwnerIdCursosUsuarios { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum SolicitudTrayectoEstado
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"pendiente")]
+        Pendiente = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"aceptada")]
+        Aceptada = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"rechazada")]
+        Rechazada = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class SolicitudTrayectoDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idSolicitud")]
+        public int IdSolicitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idTrayecto")]
+        public int IdTrayecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idPasajero")]
+        public int IdPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuarioPasajero")]
+        public int? IdUsuarioPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombrePasajero")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NombrePasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidosPasajero")]
+        public string? ApellidosPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("emailPasajero")]
+        public string? EmailPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagenPasajero")]
+        public string? ImagenPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observacionesPasajero")]
+        public string? ObservacionesPasajero { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("estado")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public SolicitudTrayectoEstado Estado { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaSolicitud")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaSolicitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaRespuesta")]
+        public System.DateTimeOffset? FechaRespuesta { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TrayectoDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idTrayecto")]
+        public int IdTrayecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idConductor")]
+        public int IdConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuarioConductor")]
+        public int? IdUsuarioConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombreConductor")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NombreConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("apellidosConductor")]
+        public string? ApellidosConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("emailConductor")]
+        public string? EmailConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("imagenConductor")]
+        public string? ImagenConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("vehiculoConductor")]
+        public string? VehiculoConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int? IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tituloEvento")]
+        public string? TituloEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origen")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Origen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destino")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Destino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tieneVuelta")]
+        public bool TieneVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraVuelta")]
+        public System.DateTimeOffset? FechaHoraVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("plazasTotales")]
+        public int PlazasTotales { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("plazasLibres")]
+        public int PlazasLibres { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("dividirGastos")]
+        public bool DividirGastos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observacionesConductor")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ObservacionesConductor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("solicitudes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<SolicitudTrayectoDto> Solicitudes { get; set; } = new System.Collections.Generic.List<SolicitudTrayectoDto>();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreateTrayectoRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int? IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origen")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Origen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destino")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Destino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tieneVuelta")]
+        public bool TieneVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraVuelta")]
+        public System.DateTimeOffset? FechaHoraVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("plazasTotales")]
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int PlazasTotales { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("dividirGastos")]
+        public bool DividirGastos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observacionesConductor")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string ObservacionesConductor { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UpdateTrayectoRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int? IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origen")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Origen { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destino")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Destino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaHora { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tieneVuelta")]
+        public bool TieneVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaHoraVuelta")]
+        public System.DateTimeOffset? FechaHoraVuelta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("plazasTotales")]
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int PlazasTotales { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("dividirGastos")]
+        public bool DividirGastos { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("observacionesConductor")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.StringLength(500)]
+        public string ObservacionesConductor { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum SolicitudDecision
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"aceptada")]
+        Aceptada = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"rechazada")]
+        Rechazada = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RespondSolicitudTrayectoRequestDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("estado")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public SolicitudDecision Estado { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum NotificacionModoInteraccion
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"interactiva")]
+        Interactiva = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"simple")]
+        Simple = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum NotificacionTipo
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"team_invite")]
+        Team_invite = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"team_update")]
+        Team_update = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"event_update")]
+        Event_update = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"ride_request")]
+        Ride_request = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"ride_update")]
+        Ride_update = 4,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"info")]
+        Info = 5,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum NotificacionEstado
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"pendiente")]
+        Pendiente = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"aceptada")]
+        Aceptada = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"rechazada")]
+        Rechazada = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"info")]
+        Info = 3,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class NotificacionDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idNotificacion")]
+        public int IdNotificacion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuariosDestino")]
+        public int IdCursosUsuariosDestino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuariosEmisor")]
+        public int? IdCursosUsuariosEmisor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nombreEmisor")]
+        public string? NombreEmisor { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("modoInteraccion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public NotificacionModoInteraccion ModoInteraccion { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tipo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public NotificacionTipo Tipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
+        public int? IdEvento { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idEquipo")]
+        public int? IdEquipo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idTrayecto")]
+        public int? IdTrayecto { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("mensaje")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Mensaje { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("estado")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public NotificacionEstado Estado { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("leida")]
+        public bool Leida { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaCreacion")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaCreacion { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class BandejaNotificacionesDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("totalNoLeidas")]
+        public int TotalNoLeidas { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<NotificacionDto> Items { get; set; } = new System.Collections.Generic.List<NotificacionDto>();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum ActividadCategoria
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"event")]
+        Event = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"ride")]
+        Ride = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"profile")]
+        Profile = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class HistorialActividadDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("idActividad")]
+        public int IdActividad { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idCursosUsuarios")]
+        public int IdCursosUsuarios { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("categoria")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+        public ActividadCategoria Categoria { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("titulo")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Titulo { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("detalle")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Detalle { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("etiquetaEstado")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string EtiquetaEstado { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tono")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Tono { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fechaRegistro")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset FechaRegistro { get; set; } = default!;
+
+    }
 
 
 }
