@@ -5,4 +5,1854 @@
  * Contrato OpenAPI oficial de TajamarConnect. Es la fuente única de verdad para la generación automática de DTOs/contratos en .NET (NSwag) y del cliente HTTP tipado en TypeScript (Orval).
  * OpenAPI spec version: 0.1.0
  */
+import type {
+  ActividadListParams,
+  AsistenteEventoDto,
+  AuthSessionDto,
+  AuthenticatedUserDto,
+  BadRequestResponse,
+  BandejaNotificacionesDto,
+  CategoriaDto,
+  ConflictResponse,
+  CreateEquipoHackathonRequestDto,
+  CreateEventoRequestDto,
+  CreateTrayectoRequestDto,
+  EquipoHackathonDto,
+  EventoDetalleDto,
+  EventoDto,
+  EventosListParams,
+  ForbiddenResponse,
+  HistorialActividadDto,
+  LoginRequestDto,
+  NotFoundResponse,
+  NotificacionDto,
+  PerfilCompletoDto,
+  RespondInvitationRequestDto,
+  RespondSolicitudTrayectoRequestDto,
+  SolicitudTrayectoDto,
+  StatusMessageDto,
+  TransferOwnerRequestDto,
+  TrayectoDto,
+  TrayectosListParams,
+  UnauthorizedResponse,
+  UpdateEquipoHackathonRequestDto,
+  UpdateEventoRequestDto,
+  UpdatePerfilRequestDto,
+  UpdateTrayectoRequestDto,
+  UsuarioCampusDto
+} from './models';
+
+import { customFetch } from '../http-client';
+
+/**
+ * @summary Inicia sesión validando credenciales en el portal institucional
+ */
+export type authLoginResponse200 = {
+  data: AuthSessionDto
+  status: 200
+}
+
+export type authLoginResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type authLoginResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type authLoginResponseSuccess = (authLoginResponse200) & {
+  headers: Headers;
+};
+export type authLoginResponseError = (authLoginResponse400 | authLoginResponse401) & {
+  headers: Headers;
+};
+
+export type authLoginResponse = (authLoginResponseSuccess | authLoginResponseError)
+
+export const getAuthLoginUrl = () => {
+
+
+  
+
+  return `/api/auth/login`
+}
+
+export const authLogin = async (loginRequestDto: LoginRequestDto, options?: RequestInit): Promise<authLoginResponse> => {
+  
+  return customFetch<authLoginResponse>(getAuthLoginUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      loginRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Cierra o revoca la sesión activa del usuario
+ */
+export type authLogoutResponse200 = {
+  data: StatusMessageDto
+  status: 200
+}
+
+export type authLogoutResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type authLogoutResponseSuccess = (authLogoutResponse200) & {
+  headers: Headers;
+};
+export type authLogoutResponseError = (authLogoutResponse401) & {
+  headers: Headers;
+};
+
+export type authLogoutResponse = (authLogoutResponseSuccess | authLogoutResponseError)
+
+export const getAuthLogoutUrl = () => {
+
+
+  
+
+  return `/api/auth/logout`
+}
+
+export const authLogout = async ( options?: RequestInit): Promise<authLogoutResponse> => {
+  
+  return customFetch<authLogoutResponse>(getAuthLogoutUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Rehidrata al usuario autenticado con sus datos institucionales, curso activo y perfil satélite
+ */
+export type authMeResponse200 = {
+  data: AuthenticatedUserDto
+  status: 200
+}
+
+export type authMeResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type authMeResponseSuccess = (authMeResponse200) & {
+  headers: Headers;
+};
+export type authMeResponseError = (authMeResponse401) & {
+  headers: Headers;
+};
+
+export type authMeResponse = (authMeResponseSuccess | authMeResponseError)
+
+export const getAuthMeUrl = () => {
+
+
+  
+
+  return `/api/auth/me`
+}
+
+export const authMe = async ( options?: RequestInit): Promise<authMeResponse> => {
+  
+  return customFetch<authMeResponse>(getAuthMeUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Lista usuarios activos matriculados en el curso activo junto a su IDCURSOSUSUARIOS
+ */
+export type usuariosListResponse200 = {
+  data: UsuarioCampusDto[]
+  status: 200
+}
+
+export type usuariosListResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type usuariosListResponseSuccess = (usuariosListResponse200) & {
+  headers: Headers;
+};
+export type usuariosListResponseError = (usuariosListResponse401) & {
+  headers: Headers;
+};
+
+export type usuariosListResponse = (usuariosListResponseSuccess | usuariosListResponseError)
+
+export const getUsuariosListUrl = () => {
+
+
+  
+
+  return `/api/usuarios`
+}
+
+export const usuariosList = async ( options?: RequestInit): Promise<usuariosListResponse> => {
+  
+  return customFetch<usuariosListResponse>(getUsuariosListUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Devuelve el perfil completo del alumno autenticado, curso actual y contadores
+ */
+export type perfilGetResponse200 = {
+  data: PerfilCompletoDto
+  status: 200
+}
+
+export type perfilGetResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type perfilGetResponseSuccess = (perfilGetResponse200) & {
+  headers: Headers;
+};
+export type perfilGetResponseError = (perfilGetResponse401) & {
+  headers: Headers;
+};
+
+export type perfilGetResponse = (perfilGetResponseSuccess | perfilGetResponseError)
+
+export const getPerfilGetUrl = () => {
+
+
+  
+
+  return `/api/perfil`
+}
+
+export const perfilGet = async ( options?: RequestInit): Promise<perfilGetResponse> => {
+  
+  return customFetch<perfilGetResponse>(getPerfilGetUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Actualiza observaciones y vehículo para el IDCURSOSUSUARIOS autenticado (UPSERT)
+ */
+export type perfilUpdateResponse200 = {
+  data: PerfilCompletoDto
+  status: 200
+}
+
+export type perfilUpdateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type perfilUpdateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type perfilUpdateResponseSuccess = (perfilUpdateResponse200) & {
+  headers: Headers;
+};
+export type perfilUpdateResponseError = (perfilUpdateResponse400 | perfilUpdateResponse401) & {
+  headers: Headers;
+};
+
+export type perfilUpdateResponse = (perfilUpdateResponseSuccess | perfilUpdateResponseError)
+
+export const getPerfilUpdateUrl = () => {
+
+
+  
+
+  return `/api/perfil`
+}
+
+export const perfilUpdate = async (updatePerfilRequestDto: UpdatePerfilRequestDto, options?: RequestInit): Promise<perfilUpdateResponse> => {
+  
+  return customFetch<perfilUpdateResponse>(getPerfilUpdateUrl(),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updatePerfilRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Devuelve las categorías predefinidas con ACTIVA = 1
+ */
+export type categoriasListResponse200 = {
+  data: CategoriaDto[]
+  status: 200
+}
+
+export type categoriasListResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+    
+export type categoriasListResponseSuccess = (categoriasListResponse200) & {
+  headers: Headers;
+};
+export type categoriasListResponseError = (categoriasListResponse400) & {
+  headers: Headers;
+};
+
+export type categoriasListResponse = (categoriasListResponseSuccess | categoriasListResponseError)
+
+export const getCategoriasListUrl = () => {
+
+
+  
+
+  return `/api/categorias`
+}
+
+export const categoriasList = async ( options?: RequestInit): Promise<categoriasListResponse> => {
+  
+  return customFetch<categoriasListResponse>(getCategoriasListUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Lista eventos con categorías, asistentes y equipos de hackathon
+ */
+export type eventosListResponse200 = {
+  data: EventoDto[]
+  status: 200
+}
+
+export type eventosListResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+    
+export type eventosListResponseSuccess = (eventosListResponse200) & {
+  headers: Headers;
+};
+export type eventosListResponseError = (eventosListResponse400) & {
+  headers: Headers;
+};
+
+export type eventosListResponse = (eventosListResponseSuccess | eventosListResponseError)
+
+export const getEventosListUrl = (params?: EventosListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/eventos?${stringifiedParams}` : `/api/eventos`
+}
+
+export const eventosList = async (params?: EventosListParams, options?: RequestInit): Promise<eventosListResponse> => {
+  
+  return customFetch<eventosListResponse>(getEventosListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Crea un evento abierto o un hackathon e inscribe al creador
+ */
+export type eventosCreateResponse201 = {
+  data: EventoDetalleDto
+  status: 201
+}
+
+export type eventosCreateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type eventosCreateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type eventosCreateResponseSuccess = (eventosCreateResponse201) & {
+  headers: Headers;
+};
+export type eventosCreateResponseError = (eventosCreateResponse400 | eventosCreateResponse401) & {
+  headers: Headers;
+};
+
+export type eventosCreateResponse = (eventosCreateResponseSuccess | eventosCreateResponseError)
+
+export const getEventosCreateUrl = () => {
+
+
+  
+
+  return `/api/eventos`
+}
+
+export const eventosCreate = async (createEventoRequestDto: CreateEventoRequestDto, options?: RequestInit): Promise<eventosCreateResponse> => {
+  
+  return customFetch<eventosCreateResponse>(getEventosCreateUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createEventoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Obtiene el detalle completo de un evento o hackathon incluyendo trayectos vinculados
+ */
+export type eventosGetByIdResponse200 = {
+  data: EventoDetalleDto
+  status: 200
+}
+
+export type eventosGetByIdResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type eventosGetByIdResponseSuccess = (eventosGetByIdResponse200) & {
+  headers: Headers;
+};
+export type eventosGetByIdResponseError = (eventosGetByIdResponse404) & {
+  headers: Headers;
+};
+
+export type eventosGetByIdResponse = (eventosGetByIdResponseSuccess | eventosGetByIdResponseError)
+
+export const getEventosGetByIdUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}`
+}
+
+export const eventosGetById = async (idEvento: number, options?: RequestInit): Promise<eventosGetByIdResponse> => {
+  
+  return customFetch<eventosGetByIdResponse>(getEventosGetByIdUrl(idEvento),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+ */
+export type eventosUpdateResponse200 = {
+  data: EventoDetalleDto
+  status: 200
+}
+
+export type eventosUpdateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type eventosUpdateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type eventosUpdateResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type eventosUpdateResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type eventosUpdateResponseSuccess = (eventosUpdateResponse200) & {
+  headers: Headers;
+};
+export type eventosUpdateResponseError = (eventosUpdateResponse400 | eventosUpdateResponse401 | eventosUpdateResponse403 | eventosUpdateResponse404) & {
+  headers: Headers;
+};
+
+export type eventosUpdateResponse = (eventosUpdateResponseSuccess | eventosUpdateResponseError)
+
+export const getEventosUpdateUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}`
+}
+
+export const eventosUpdate = async (idEvento: number,
+    updateEventoRequestDto: UpdateEventoRequestDto, options?: RequestInit): Promise<eventosUpdateResponse> => {
+  
+  return customFetch<eventosUpdateResponse>(getEventosUpdateUrl(idEvento),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateEventoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+ */
+export type eventosDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type eventosDeleteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type eventosDeleteResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type eventosDeleteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type eventosDeleteResponseSuccess = (eventosDeleteResponse204) & {
+  headers: Headers;
+};
+export type eventosDeleteResponseError = (eventosDeleteResponse401 | eventosDeleteResponse403 | eventosDeleteResponse404) & {
+  headers: Headers;
+};
+
+export type eventosDeleteResponse = (eventosDeleteResponseSuccess | eventosDeleteResponseError)
+
+export const getEventosDeleteUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}`
+}
+
+export const eventosDelete = async (idEvento: number, options?: RequestInit): Promise<eventosDeleteResponse> => {
+  
+  return customFetch<eventosDeleteResponse>(getEventosDeleteUrl(idEvento),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Inscribe al IDCURSOSUSUARIOS autenticado en el evento
+ */
+export type eventosAttendResponse200 = {
+  data: AsistenteEventoDto
+  status: 200
+}
+
+export type eventosAttendResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type eventosAttendResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type eventosAttendResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type eventosAttendResponseSuccess = (eventosAttendResponse200) & {
+  headers: Headers;
+};
+export type eventosAttendResponseError = (eventosAttendResponse401 | eventosAttendResponse404 | eventosAttendResponse409) & {
+  headers: Headers;
+};
+
+export type eventosAttendResponse = (eventosAttendResponseSuccess | eventosAttendResponseError)
+
+export const getEventosAttendUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/asistencia`
+}
+
+export const eventosAttend = async (idEvento: number, options?: RequestInit): Promise<eventosAttendResponse> => {
+  
+  return customFetch<eventosAttendResponse>(getEventosAttendUrl(idEvento),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Cancela asistencia al evento (bloquea con 409 si es IDOWNER de un equipo en ese hackathon)
+ */
+export type eventosCancelAttendanceResponse204 = {
+  data: void
+  status: 204
+}
+
+export type eventosCancelAttendanceResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type eventosCancelAttendanceResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type eventosCancelAttendanceResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type eventosCancelAttendanceResponseSuccess = (eventosCancelAttendanceResponse204) & {
+  headers: Headers;
+};
+export type eventosCancelAttendanceResponseError = (eventosCancelAttendanceResponse401 | eventosCancelAttendanceResponse404 | eventosCancelAttendanceResponse409) & {
+  headers: Headers;
+};
+
+export type eventosCancelAttendanceResponse = (eventosCancelAttendanceResponseSuccess | eventosCancelAttendanceResponseError)
+
+export const getEventosCancelAttendanceUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/asistencia`
+}
+
+export const eventosCancelAttendance = async (idEvento: number, options?: RequestInit): Promise<eventosCancelAttendanceResponse> => {
+  
+  return customFetch<eventosCancelAttendanceResponse>(getEventosCancelAttendanceUrl(idEvento),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
+ */
+export type equiposCreateResponse201 = {
+  data: EquipoHackathonDto
+  status: 201
+}
+
+export type equiposCreateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposCreateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposCreateResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposCreateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposCreateResponseSuccess = (equiposCreateResponse201) & {
+  headers: Headers;
+};
+export type equiposCreateResponseError = (equiposCreateResponse400 | equiposCreateResponse401 | equiposCreateResponse404 | equiposCreateResponse409) & {
+  headers: Headers;
+};
+
+export type equiposCreateResponse = (equiposCreateResponseSuccess | equiposCreateResponseError)
+
+export const getEquiposCreateUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos`
+}
+
+export const equiposCreate = async (idEvento: number,
+    createEquipoHackathonRequestDto: CreateEquipoHackathonRequestDto, options?: RequestInit): Promise<equiposCreateResponse> => {
+  
+  return customFetch<equiposCreateResponse>(getEquiposCreateUrl(idEvento),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createEquipoHackathonRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+ */
+export type equiposUpdateResponse200 = {
+  data: EquipoHackathonDto
+  status: 200
+}
+
+export type equiposUpdateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposUpdateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposUpdateResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposUpdateResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposUpdateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposUpdateResponseSuccess = (equiposUpdateResponse200) & {
+  headers: Headers;
+};
+export type equiposUpdateResponseError = (equiposUpdateResponse400 | equiposUpdateResponse401 | equiposUpdateResponse403 | equiposUpdateResponse404 | equiposUpdateResponse409) & {
+  headers: Headers;
+};
+
+export type equiposUpdateResponse = (equiposUpdateResponseSuccess | equiposUpdateResponseError)
+
+export const getEquiposUpdateUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}`
+}
+
+export const equiposUpdate = async (idEvento: number,
+    idEquipo: number,
+    updateEquipoHackathonRequestDto: UpdateEquipoHackathonRequestDto, options?: RequestInit): Promise<equiposUpdateResponse> => {
+  
+  return customFetch<equiposUpdateResponse>(getEquiposUpdateUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateEquipoHackathonRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+ */
+export type equiposDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type equiposDeleteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposDeleteResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposDeleteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type equiposDeleteResponseSuccess = (equiposDeleteResponse204) & {
+  headers: Headers;
+};
+export type equiposDeleteResponseError = (equiposDeleteResponse401 | equiposDeleteResponse403 | equiposDeleteResponse404) & {
+  headers: Headers;
+};
+
+export type equiposDeleteResponse = (equiposDeleteResponseSuccess | equiposDeleteResponseError)
+
+export const getEquiposDeleteUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}`
+}
+
+export const equiposDelete = async (idEvento: number,
+    idEquipo: number, options?: RequestInit): Promise<equiposDeleteResponse> => {
+  
+  return customFetch<equiposDeleteResponse>(getEquiposDeleteUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Une directamente al usuario autenticado al equipo si hay plazas libres
+ */
+export type equiposJoinResponse200 = {
+  data: EquipoHackathonDto
+  status: 200
+}
+
+export type equiposJoinResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposJoinResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposJoinResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposJoinResponseSuccess = (equiposJoinResponse200) & {
+  headers: Headers;
+};
+export type equiposJoinResponseError = (equiposJoinResponse401 | equiposJoinResponse404 | equiposJoinResponse409) & {
+  headers: Headers;
+};
+
+export type equiposJoinResponse = (equiposJoinResponseSuccess | equiposJoinResponseError)
+
+export const getEquiposJoinUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/unirse`
+}
+
+export const equiposJoin = async (idEvento: number,
+    idEquipo: number, options?: RequestInit): Promise<equiposJoinResponse> => {
+  
+  return customFetch<equiposJoinResponse>(getEquiposJoinUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
+ */
+export type equiposLeaveResponse204 = {
+  data: void
+  status: 204
+}
+
+export type equiposLeaveResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposLeaveResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposLeaveResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposLeaveResponseSuccess = (equiposLeaveResponse204) & {
+  headers: Headers;
+};
+export type equiposLeaveResponseError = (equiposLeaveResponse401 | equiposLeaveResponse404 | equiposLeaveResponse409) & {
+  headers: Headers;
+};
+
+export type equiposLeaveResponse = (equiposLeaveResponseSuccess | equiposLeaveResponseError)
+
+export const getEquiposLeaveUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/salir`
+}
+
+export const equiposLeave = async (idEvento: number,
+    idEquipo: number, options?: RequestInit): Promise<equiposLeaveResponse> => {
+  
+  return customFetch<equiposLeaveResponse>(getEquiposLeaveUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Acepta o rechaza una invitación pendiente al equipo
+ */
+export type equiposRespondInvitationResponse200 = {
+  data: EquipoHackathonDto
+  status: 200
+}
+
+export type equiposRespondInvitationResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposRespondInvitationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposRespondInvitationResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposRespondInvitationResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposRespondInvitationResponseSuccess = (equiposRespondInvitationResponse200) & {
+  headers: Headers;
+};
+export type equiposRespondInvitationResponseError = (equiposRespondInvitationResponse400 | equiposRespondInvitationResponse401 | equiposRespondInvitationResponse404 | equiposRespondInvitationResponse409) & {
+  headers: Headers;
+};
+
+export type equiposRespondInvitationResponse = (equiposRespondInvitationResponseSuccess | equiposRespondInvitationResponseError)
+
+export const getEquiposRespondInvitationUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/invitaciones/responder`
+}
+
+export const equiposRespondInvitation = async (idEvento: number,
+    idEquipo: number,
+    respondInvitationRequestDto: RespondInvitationRequestDto, options?: RequestInit): Promise<equiposRespondInvitationResponse> => {
+  
+  return customFetch<equiposRespondInvitationResponse>(getEquiposRespondInvitationUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      respondInvitationRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Retira una invitación pendiente concreta (solo IDOWNER)
+ */
+export type equiposCancelInvitationResponse204 = {
+  data: void
+  status: 204
+}
+
+export type equiposCancelInvitationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposCancelInvitationResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposCancelInvitationResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type equiposCancelInvitationResponseSuccess = (equiposCancelInvitationResponse204) & {
+  headers: Headers;
+};
+export type equiposCancelInvitationResponseError = (equiposCancelInvitationResponse401 | equiposCancelInvitationResponse403 | equiposCancelInvitationResponse404) & {
+  headers: Headers;
+};
+
+export type equiposCancelInvitationResponse = (equiposCancelInvitationResponseSuccess | equiposCancelInvitationResponseError)
+
+export const getEquiposCancelInvitationUrl = (idEvento: number,
+    idEquipo: number,
+    idCursosUsuarios: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/invitaciones/${idCursosUsuarios}`
+}
+
+export const equiposCancelInvitation = async (idEvento: number,
+    idEquipo: number,
+    idCursosUsuarios: number, options?: RequestInit): Promise<equiposCancelInvitationResponse> => {
+  
+  return customFetch<equiposCancelInvitationResponse>(getEquiposCancelInvitationUrl(idEvento,idEquipo,idCursosUsuarios),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+ */
+export type equiposTransferOwnerResponse200 = {
+  data: EquipoHackathonDto
+  status: 200
+}
+
+export type equiposTransferOwnerResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposTransferOwnerResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposTransferOwnerResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposTransferOwnerResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type equiposTransferOwnerResponseSuccess = (equiposTransferOwnerResponse200) & {
+  headers: Headers;
+};
+export type equiposTransferOwnerResponseError = (equiposTransferOwnerResponse400 | equiposTransferOwnerResponse401 | equiposTransferOwnerResponse403 | equiposTransferOwnerResponse404) & {
+  headers: Headers;
+};
+
+export type equiposTransferOwnerResponse = (equiposTransferOwnerResponseSuccess | equiposTransferOwnerResponseError)
+
+export const getEquiposTransferOwnerUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/owner`
+}
+
+export const equiposTransferOwner = async (idEvento: number,
+    idEquipo: number,
+    transferOwnerRequestDto: TransferOwnerRequestDto, options?: RequestInit): Promise<equiposTransferOwnerResponse> => {
+  
+  return customFetch<equiposTransferOwnerResponse>(getEquiposTransferOwnerUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferOwnerRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Lista trayectos compartidos con filtros opcionales
+ */
+export type trayectosListResponse200 = {
+  data: TrayectoDto[]
+  status: 200
+}
+
+export type trayectosListResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+    
+export type trayectosListResponseSuccess = (trayectosListResponse200) & {
+  headers: Headers;
+};
+export type trayectosListResponseError = (trayectosListResponse400) & {
+  headers: Headers;
+};
+
+export type trayectosListResponse = (trayectosListResponseSuccess | trayectosListResponseError)
+
+export const getTrayectosListUrl = (params?: TrayectosListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trayectos?${stringifiedParams}` : `/api/trayectos`
+}
+
+export const trayectosList = async (params?: TrayectosListParams, options?: RequestInit): Promise<trayectosListResponse> => {
+  
+  return customFetch<trayectosListResponse>(getTrayectosListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Publica un nuevo trayecto compartido
+ */
+export type trayectosCreateResponse201 = {
+  data: TrayectoDto
+  status: 201
+}
+
+export type trayectosCreateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type trayectosCreateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type trayectosCreateResponseSuccess = (trayectosCreateResponse201) & {
+  headers: Headers;
+};
+export type trayectosCreateResponseError = (trayectosCreateResponse400 | trayectosCreateResponse401) & {
+  headers: Headers;
+};
+
+export type trayectosCreateResponse = (trayectosCreateResponseSuccess | trayectosCreateResponseError)
+
+export const getTrayectosCreateUrl = () => {
+
+
+  
+
+  return `/api/trayectos`
+}
+
+export const trayectosCreate = async (createTrayectoRequestDto: CreateTrayectoRequestDto, options?: RequestInit): Promise<trayectosCreateResponse> => {
+  
+  return customFetch<trayectosCreateResponse>(getTrayectosCreateUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createTrayectoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Obtiene el detalle de un trayecto concreto
+ */
+export type trayectosGetByIdResponse200 = {
+  data: TrayectoDto
+  status: 200
+}
+
+export type trayectosGetByIdResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type trayectosGetByIdResponseSuccess = (trayectosGetByIdResponse200) & {
+  headers: Headers;
+};
+export type trayectosGetByIdResponseError = (trayectosGetByIdResponse404) & {
+  headers: Headers;
+};
+
+export type trayectosGetByIdResponse = (trayectosGetByIdResponseSuccess | trayectosGetByIdResponseError)
+
+export const getTrayectosGetByIdUrl = (idTrayecto: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}`
+}
+
+export const trayectosGetById = async (idTrayecto: number, options?: RequestInit): Promise<trayectosGetByIdResponse> => {
+  
+  return customFetch<trayectosGetByIdResponse>(getTrayectosGetByIdUrl(idTrayecto),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+ */
+export type trayectosUpdateResponse200 = {
+  data: TrayectoDto
+  status: 200
+}
+
+export type trayectosUpdateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type trayectosUpdateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type trayectosUpdateResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type trayectosUpdateResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type trayectosUpdateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type trayectosUpdateResponseSuccess = (trayectosUpdateResponse200) & {
+  headers: Headers;
+};
+export type trayectosUpdateResponseError = (trayectosUpdateResponse400 | trayectosUpdateResponse401 | trayectosUpdateResponse403 | trayectosUpdateResponse404 | trayectosUpdateResponse409) & {
+  headers: Headers;
+};
+
+export type trayectosUpdateResponse = (trayectosUpdateResponseSuccess | trayectosUpdateResponseError)
+
+export const getTrayectosUpdateUrl = (idTrayecto: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}`
+}
+
+export const trayectosUpdate = async (idTrayecto: number,
+    updateTrayectoRequestDto: UpdateTrayectoRequestDto, options?: RequestInit): Promise<trayectosUpdateResponse> => {
+  
+  return customFetch<trayectosUpdateResponse>(getTrayectosUpdateUrl(idTrayecto),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateTrayectoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+ */
+export type trayectosDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type trayectosDeleteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type trayectosDeleteResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type trayectosDeleteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type trayectosDeleteResponseSuccess = (trayectosDeleteResponse204) & {
+  headers: Headers;
+};
+export type trayectosDeleteResponseError = (trayectosDeleteResponse401 | trayectosDeleteResponse403 | trayectosDeleteResponse404) & {
+  headers: Headers;
+};
+
+export type trayectosDeleteResponse = (trayectosDeleteResponseSuccess | trayectosDeleteResponseError)
+
+export const getTrayectosDeleteUrl = (idTrayecto: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}`
+}
+
+export const trayectosDelete = async (idTrayecto: number, options?: RequestInit): Promise<trayectosDeleteResponse> => {
+  
+  return customFetch<trayectosDeleteResponse>(getTrayectosDeleteUrl(idTrayecto),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Crea una solicitud pendiente para un trayecto y notifica al conductor
+ */
+export type trayectosCreateSolicitudResponse201 = {
+  data: SolicitudTrayectoDto
+  status: 201
+}
+
+export type trayectosCreateSolicitudResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type trayectosCreateSolicitudResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type trayectosCreateSolicitudResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type trayectosCreateSolicitudResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type trayectosCreateSolicitudResponseSuccess = (trayectosCreateSolicitudResponse201) & {
+  headers: Headers;
+};
+export type trayectosCreateSolicitudResponseError = (trayectosCreateSolicitudResponse400 | trayectosCreateSolicitudResponse401 | trayectosCreateSolicitudResponse404 | trayectosCreateSolicitudResponse409) & {
+  headers: Headers;
+};
+
+export type trayectosCreateSolicitudResponse = (trayectosCreateSolicitudResponseSuccess | trayectosCreateSolicitudResponseError)
+
+export const getTrayectosCreateSolicitudUrl = (idTrayecto: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}/solicitudes`
+}
+
+export const trayectosCreateSolicitud = async (idTrayecto: number, options?: RequestInit): Promise<trayectosCreateSolicitudResponse> => {
+  
+  return customFetch<trayectosCreateSolicitudResponse>(getTrayectosCreateSolicitudUrl(idTrayecto),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Retira la solicitud propia del pasajero autenticado en el trayecto
+ */
+export type trayectosCancelMySolicitudResponse204 = {
+  data: void
+  status: 204
+}
+
+export type trayectosCancelMySolicitudResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type trayectosCancelMySolicitudResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type trayectosCancelMySolicitudResponseSuccess = (trayectosCancelMySolicitudResponse204) & {
+  headers: Headers;
+};
+export type trayectosCancelMySolicitudResponseError = (trayectosCancelMySolicitudResponse401 | trayectosCancelMySolicitudResponse404) & {
+  headers: Headers;
+};
+
+export type trayectosCancelMySolicitudResponse = (trayectosCancelMySolicitudResponseSuccess | trayectosCancelMySolicitudResponseError)
+
+export const getTrayectosCancelMySolicitudUrl = (idTrayecto: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}/solicitudes/mia`
+}
+
+export const trayectosCancelMySolicitud = async (idTrayecto: number, options?: RequestInit): Promise<trayectosCancelMySolicitudResponse> => {
+  
+  return customFetch<trayectosCancelMySolicitudResponse>(getTrayectosCancelMySolicitudUrl(idTrayecto),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+ */
+export type trayectosRespondSolicitudResponse200 = {
+  data: SolicitudTrayectoDto
+  status: 200
+}
+
+export type trayectosRespondSolicitudResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type trayectosRespondSolicitudResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type trayectosRespondSolicitudResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type trayectosRespondSolicitudResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type trayectosRespondSolicitudResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type trayectosRespondSolicitudResponseSuccess = (trayectosRespondSolicitudResponse200) & {
+  headers: Headers;
+};
+export type trayectosRespondSolicitudResponseError = (trayectosRespondSolicitudResponse400 | trayectosRespondSolicitudResponse401 | trayectosRespondSolicitudResponse403 | trayectosRespondSolicitudResponse404 | trayectosRespondSolicitudResponse409) & {
+  headers: Headers;
+};
+
+export type trayectosRespondSolicitudResponse = (trayectosRespondSolicitudResponseSuccess | trayectosRespondSolicitudResponseError)
+
+export const getTrayectosRespondSolicitudUrl = (idTrayecto: number,
+    idSolicitud: number,) => {
+
+
+  
+
+  return `/api/trayectos/${idTrayecto}/solicitudes/${idSolicitud}`
+}
+
+export const trayectosRespondSolicitud = async (idTrayecto: number,
+    idSolicitud: number,
+    respondSolicitudTrayectoRequestDto: RespondSolicitudTrayectoRequestDto, options?: RequestInit): Promise<trayectosRespondSolicitudResponse> => {
+  
+  return customFetch<trayectosRespondSolicitudResponse>(getTrayectosRespondSolicitudUrl(idTrayecto,idSolicitud),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      respondSolicitudTrayectoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Lista las notificaciones del usuario autenticado y el total de no leídas
+ */
+export type notificacionesListResponse200 = {
+  data: BandejaNotificacionesDto
+  status: 200
+}
+
+export type notificacionesListResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type notificacionesListResponseSuccess = (notificacionesListResponse200) & {
+  headers: Headers;
+};
+export type notificacionesListResponseError = (notificacionesListResponse401) & {
+  headers: Headers;
+};
+
+export type notificacionesListResponse = (notificacionesListResponseSuccess | notificacionesListResponseError)
+
+export const getNotificacionesListUrl = () => {
+
+
+  
+
+  return `/api/notificaciones`
+}
+
+export const notificacionesList = async ( options?: RequestInit): Promise<notificacionesListResponse> => {
+  
+  return customFetch<notificacionesListResponse>(getNotificacionesListUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Marca una notificación propia como leída
+ */
+export type notificacionesMarkReadResponse200 = {
+  data: NotificacionDto
+  status: 200
+}
+
+export type notificacionesMarkReadResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type notificacionesMarkReadResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type notificacionesMarkReadResponseSuccess = (notificacionesMarkReadResponse200) & {
+  headers: Headers;
+};
+export type notificacionesMarkReadResponseError = (notificacionesMarkReadResponse401 | notificacionesMarkReadResponse404) & {
+  headers: Headers;
+};
+
+export type notificacionesMarkReadResponse = (notificacionesMarkReadResponseSuccess | notificacionesMarkReadResponseError)
+
+export const getNotificacionesMarkReadUrl = (idNotificacion: number,) => {
+
+
+  
+
+  return `/api/notificaciones/${idNotificacion}/leida`
+}
+
+export const notificacionesMarkRead = async (idNotificacion: number, options?: RequestInit): Promise<notificacionesMarkReadResponse> => {
+  
+  return customFetch<notificacionesMarkReadResponse>(getNotificacionesMarkReadUrl(idNotificacion),
+  {      
+    ...options,
+    method: 'PATCH'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Marca todas las notificaciones del usuario autenticado como leídas
+ */
+export type notificacionesMarkAllReadResponse200 = {
+  data: StatusMessageDto
+  status: 200
+}
+
+export type notificacionesMarkAllReadResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type notificacionesMarkAllReadResponseSuccess = (notificacionesMarkAllReadResponse200) & {
+  headers: Headers;
+};
+export type notificacionesMarkAllReadResponseError = (notificacionesMarkAllReadResponse401) & {
+  headers: Headers;
+};
+
+export type notificacionesMarkAllReadResponse = (notificacionesMarkAllReadResponseSuccess | notificacionesMarkAllReadResponseError)
+
+export const getNotificacionesMarkAllReadUrl = () => {
+
+
+  
+
+  return `/api/notificaciones/leer-todas`
+}
+
+export const notificacionesMarkAllRead = async ( options?: RequestInit): Promise<notificacionesMarkAllReadResponse> => {
+  
+  return customFetch<notificacionesMarkAllReadResponse>(getNotificacionesMarkAllReadUrl(),
+  {      
+    ...options,
+    method: 'PATCH'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Elimina una notificación propia de la bandeja del usuario
+ */
+export type notificacionesDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type notificacionesDeleteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type notificacionesDeleteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+    
+export type notificacionesDeleteResponseSuccess = (notificacionesDeleteResponse204) & {
+  headers: Headers;
+};
+export type notificacionesDeleteResponseError = (notificacionesDeleteResponse401 | notificacionesDeleteResponse404) & {
+  headers: Headers;
+};
+
+export type notificacionesDeleteResponse = (notificacionesDeleteResponseSuccess | notificacionesDeleteResponseError)
+
+export const getNotificacionesDeleteUrl = (idNotificacion: number,) => {
+
+
+  
+
+  return `/api/notificaciones/${idNotificacion}`
+}
+
+export const notificacionesDelete = async (idNotificacion: number, options?: RequestInit): Promise<notificacionesDeleteResponse> => {
+  
+  return customFetch<notificacionesDeleteResponse>(getNotificacionesDeleteUrl(idNotificacion),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Lista el historial personal de actividad del usuario autenticado
+ */
+export type actividadListResponse200 = {
+  data: HistorialActividadDto[]
+  status: 200
+}
+
+export type actividadListResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type actividadListResponseSuccess = (actividadListResponse200) & {
+  headers: Headers;
+};
+export type actividadListResponseError = (actividadListResponse401) & {
+  headers: Headers;
+};
+
+export type actividadListResponse = (actividadListResponseSuccess | actividadListResponseError)
+
+export const getActividadListUrl = (params?: ActividadListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/actividad?${stringifiedParams}` : `/api/actividad`
+}
+
+export const actividadList = async (params?: ActividadListParams, options?: RequestInit): Promise<actividadListResponse> => {
+  
+  return customFetch<actividadListResponse>(getActividadListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
 
