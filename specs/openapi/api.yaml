@@ -12,6 +12,1858 @@ info:
 servers:
   - url: /
     description: Servidor actual de la API (proxy local /api en desarrollo)
-paths: {}
+tags:
+  - name: Auth
+    description: Autenticación y sesión delegada contra el portal institucional
+  - name: Usuarios
+    description: Usuarios matriculados en el curso activo
+  - name: Perfil
+    description: Perfil estudiantil y preferencias de campus
+  - name: Categorias
+    description: Categorías predefinidas de eventos
+  - name: Eventos
+    description: Eventos abiertos, hackathons y asistencia
+  - name: Equipos
+    description: Equipos de hackathon, invitaciones y liderazgo
+  - name: Trayectos
+    description: Viajes compartidos y solicitudes de plaza
+  - name: Notificaciones
+    description: Bandeja de notificaciones del usuario
+  - name: Actividad
+    description: Historial de actividad del usuario
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Inicia sesión validando credenciales en el portal institucional
+      operationId: Auth_Login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestDto'
+      responses:
+        '200':
+          description: Sesión iniciada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Cierra o revoca la sesión activa del usuario
+      operationId: Auth_Logout
+      responses:
+        '200':
+          description: Sesión cerrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusMessageDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Rehidrata al usuario autenticado con sus datos institucionales, curso activo y perfil satélite
+      operationId: Auth_Me
+      responses:
+        '200':
+          description: Usuario autenticado rehidratado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUserDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/usuarios:
+    get:
+      tags:
+        - Usuarios
+      summary: Lista usuarios activos matriculados en el curso activo junto a su IDCURSOSUSUARIOS
+      operationId: Usuarios_List
+      responses:
+        '200':
+          description: Lista de usuarios activos del curso activo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioCampusDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/perfil:
+    get:
+      tags:
+        - Perfil
+      summary: Devuelve el perfil completo del alumno autenticado, curso actual y contadores
+      operationId: Perfil_Get
+      responses:
+        '200':
+          description: Perfil completo del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilCompletoDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags:
+        - Perfil
+      summary: Actualiza observaciones y vehículo para el IDCURSOSUSUARIOS autenticado (UPSERT)
+      operationId: Perfil_Update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePerfilRequestDto'
+      responses:
+        '200':
+          description: Perfil actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilCompletoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/categorias:
+    get:
+      tags:
+        - Categorias
+      summary: Devuelve las categorías predefinidas con ACTIVA = 1
+      operationId: Categorias_List
+      security: []
+      responses:
+        '200':
+          description: Lista de categorías activas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/eventos:
+    get:
+      tags:
+        - Eventos
+      summary: Lista eventos con categorías, asistentes y equipos de hackathon
+      operationId: Eventos_List
+      parameters:
+        - name: mes
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 12
+        - name: anio
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EventoTipo'
+      responses:
+        '200':
+          description: Lista de eventos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - Eventos
+      summary: Crea un evento abierto o un hackathon e inscribe al creador
+      operationId: Eventos_Create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventoRequestDto'
+      responses:
+        '201':
+          description: Evento creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoDetalleDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/eventos/{idEvento}:
+    get:
+      tags:
+        - Eventos
+      summary: Obtiene el detalle completo de un evento o hackathon incluyendo trayectos vinculados
+      operationId: Eventos_GetById
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      responses:
+        '200':
+          description: Detalle del evento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoDetalleDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Eventos
+      summary: Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+      operationId: Eventos_Update
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventoRequestDto'
+      responses:
+        '200':
+          description: Evento actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoDetalleDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Eventos
+      summary: Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+      operationId: Eventos_Delete
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      responses:
+        '204':
+          description: Evento eliminado correctamente
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/eventos/{idEvento}/asistencia:
+    post:
+      tags:
+        - Eventos
+      summary: Inscribe al IDCURSOSUSUARIOS autenticado en el evento
+      operationId: Eventos_Attend
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      responses:
+        '200':
+          description: Asistencia registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsistenteEventoDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Eventos
+      summary: Cancela asistencia al evento (bloquea con 409 si es IDOWNER de un equipo en ese hackathon)
+      operationId: Eventos_CancelAttendance
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      responses:
+        '204':
+          description: Asistencia cancelada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos:
+    post:
+      tags:
+        - Equipos
+      summary: Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
+      operationId: Equipos_Create
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEquipoHackathonRequestDto'
+      responses:
+        '201':
+          description: Equipo creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipoHackathonDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}:
+    put:
+      tags:
+        - Equipos
+      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+      operationId: Equipos_Update
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEquipoHackathonRequestDto'
+      responses:
+        '200':
+          description: Equipo actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipoHackathonDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Equipos
+      summary: Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+      operationId: Equipos_Delete
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      responses:
+        '204':
+          description: Equipo eliminado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/unirse:
+    post:
+      tags:
+        - Equipos
+      summary: Une directamente al usuario autenticado al equipo si hay plazas libres
+      operationId: Equipos_Join
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      responses:
+        '200':
+          description: Usuario unido al equipo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipoHackathonDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/salir:
+    delete:
+      tags:
+        - Equipos
+      summary: Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
+      operationId: Equipos_Leave
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      responses:
+        '204':
+          description: Salida del equipo completada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/responder:
+    post:
+      tags:
+        - Equipos
+      summary: Acepta o rechaza una invitación pendiente al equipo
+      operationId: Equipos_RespondInvitation
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondInvitationRequestDto'
+      responses:
+        '200':
+          description: Respuesta a invitación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipoHackathonDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/{idCursosUsuarios}:
+    delete:
+      tags:
+        - Equipos
+      summary: Retira una invitación pendiente concreta (solo IDOWNER)
+      operationId: Equipos_CancelInvitation
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+        - name: idCursosUsuarios
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '204':
+          description: Invitación retirada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/owner:
+    patch:
+      tags:
+        - Equipos
+      summary: Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+      operationId: Equipos_TransferOwner
+      parameters:
+        - $ref: '#/components/parameters/IdEventoParam'
+        - $ref: '#/components/parameters/IdEquipoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnerRequestDto'
+      responses:
+        '200':
+          description: Liderazgo transferido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipoHackathonDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/trayectos:
+    get:
+      tags:
+        - Trayectos
+      summary: Lista trayectos compartidos con filtros opcionales
+      operationId: Trayectos_List
+      parameters:
+        - name: disponibles
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: dividirGastos
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: mios
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: idEvento
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de trayectos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrayectoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - Trayectos
+      summary: Publica un nuevo trayecto compartido
+      operationId: Trayectos_Create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTrayectoRequestDto'
+      responses:
+        '201':
+          description: Trayecto publicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrayectoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/trayectos/{idTrayecto}:
+    get:
+      tags:
+        - Trayectos
+      summary: Obtiene el detalle de un trayecto concreto
+      operationId: Trayectos_GetById
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+      responses:
+        '200':
+          description: Detalle del trayecto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrayectoDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Trayectos
+      summary: Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      operationId: Trayectos_Update
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTrayectoRequestDto'
+      responses:
+        '200':
+          description: Trayecto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrayectoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Trayectos
+      summary: Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      operationId: Trayectos_Delete
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+      responses:
+        '204':
+          description: Trayecto eliminado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/trayectos/{idTrayecto}/solicitudes:
+    post:
+      tags:
+        - Trayectos
+      summary: Crea una solicitud pendiente para un trayecto y notifica al conductor
+      operationId: Trayectos_CreateSolicitud
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+      responses:
+        '201':
+          description: Solicitud creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudTrayectoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/trayectos/{idTrayecto}/solicitudes/mia:
+    delete:
+      tags:
+        - Trayectos
+      summary: Retira la solicitud propia del pasajero autenticado en el trayecto
+      operationId: Trayectos_CancelMySolicitud
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+      responses:
+        '204':
+          description: Solicitud retirada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}:
+    patch:
+      tags:
+        - Trayectos
+      summary: Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+      operationId: Trayectos_RespondSolicitud
+      parameters:
+        - $ref: '#/components/parameters/IdTrayectoParam'
+        - name: idSolicitud
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondSolicitudTrayectoRequestDto'
+      responses:
+        '200':
+          description: Solicitud actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudTrayectoDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/notificaciones:
+    get:
+      tags:
+        - Notificaciones
+      summary: Lista las notificaciones del usuario autenticado y el total de no leídas
+      operationId: Notificaciones_List
+      responses:
+        '200':
+          description: Bandeja de notificaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BandejaNotificacionesDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/notificaciones/{idNotificacion}/leida:
+    patch:
+      tags:
+        - Notificaciones
+      summary: Marca una notificación propia como leída
+      operationId: Notificaciones_MarkRead
+      parameters:
+        - $ref: '#/components/parameters/IdNotificacionParam'
+      responses:
+        '200':
+          description: Notificación marcada como leída
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificacionDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/notificaciones/leer-todas:
+    patch:
+      tags:
+        - Notificaciones
+      summary: Marca todas las notificaciones del usuario autenticado como leídas
+      operationId: Notificaciones_MarkAllRead
+      responses:
+        '200':
+          description: Notificaciones marcadas como leídas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusMessageDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/notificaciones/{idNotificacion}:
+    delete:
+      tags:
+        - Notificaciones
+      summary: Elimina una notificación propia de la bandeja del usuario
+      operationId: Notificaciones_Delete
+      parameters:
+        - $ref: '#/components/parameters/IdNotificacionParam'
+      responses:
+        '204':
+          description: Notificación eliminada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/actividad:
+    get:
+      tags:
+        - Actividad
+      summary: Lista el historial personal de actividad del usuario autenticado
+      operationId: Actividad_List
+      parameters:
+        - name: categoria
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ActividadCategoria'
+      responses:
+        '200':
+          description: Historial de actividad del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistorialActividadDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
-  schemas: {}
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdEventoParam:
+      name: idEvento
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    IdEquipoParam:
+      name: idEquipo
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    IdTrayectoParam:
+      name: idTrayecto
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    IdNotificacionParam:
+      name: idNotificacion
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+  responses:
+    BadRequest:
+      description: Solicitud inválida o error de validación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailsDto'
+    Unauthorized:
+      description: No autenticado o token inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailsDto'
+    Forbidden:
+      description: Sin permisos para realizar esta operación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailsDto'
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailsDto'
+    Conflict:
+      description: Conflicto con el estado actual del recurso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailsDto'
+  schemas:
+    ProblemDetailsDto:
+      type: object
+      additionalProperties: false
+      required:
+        - title
+        - status
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+          nullable: true
+    StatusMessageDto:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      properties:
+        message:
+          type: string
+    LoginRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    CursoResumenDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idCurso
+        - nombre
+        - activo
+      properties:
+        idCurso:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        fechaInicio:
+          type: string
+          format: date-time
+          nullable: true
+        fechaFin:
+          type: string
+          format: date-time
+          nullable: true
+        activo:
+          type: boolean
+    PerfilSateliteDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idCursosUsuarios
+      properties:
+        idPerfil:
+          type: integer
+          format: int32
+          nullable: true
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        observaciones:
+          type: string
+          nullable: true
+        vehiculo:
+          type: string
+          nullable: true
+        fechaActualizacion:
+          type: string
+          format: date-time
+          nullable: true
+    AuthenticatedUserDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idUsuario
+        - idCursosUsuarios
+        - nombre
+        - email
+        - role
+        - estado
+      properties:
+        idUsuario:
+          type: integer
+          format: int32
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        apellidos:
+          type: string
+          nullable: true
+        email:
+          type: string
+        imagen:
+          type: string
+          nullable: true
+        idRole:
+          type: integer
+          format: int32
+          nullable: true
+        role:
+          type: string
+        estado:
+          type: boolean
+        curso:
+          $ref: '#/components/schemas/CursoResumenDto'
+        perfil:
+          $ref: '#/components/schemas/PerfilSateliteDto'
+    AuthSessionDto:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/AuthenticatedUserDto'
+    UsuarioCampusDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idUsuario
+        - idCursosUsuarios
+        - nombre
+        - email
+        - role
+      properties:
+        idUsuario:
+          type: integer
+          format: int32
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        apellidos:
+          type: string
+          nullable: true
+        email:
+          type: string
+        imagen:
+          type: string
+          nullable: true
+        role:
+          type: string
+        idCurso:
+          type: integer
+          format: int32
+          nullable: true
+        curso:
+          type: string
+          nullable: true
+        observaciones:
+          type: string
+          nullable: true
+        vehiculo:
+          type: string
+          nullable: true
+    PerfilContadoresDto:
+      type: object
+      additionalProperties: false
+      required:
+        - eventosInscritos
+        - eventosOrganizados
+        - trayectosComoConductor
+        - trayectosComoPasajero
+      properties:
+        eventosInscritos:
+          type: integer
+          format: int32
+        eventosOrganizados:
+          type: integer
+          format: int32
+        trayectosComoConductor:
+          type: integer
+          format: int32
+        trayectosComoPasajero:
+          type: integer
+          format: int32
+    PerfilCompletoDto:
+      type: object
+      additionalProperties: false
+      required:
+        - usuario
+        - contadores
+      properties:
+        usuario:
+          $ref: '#/components/schemas/AuthenticatedUserDto'
+        contadores:
+          $ref: '#/components/schemas/PerfilContadoresDto'
+    UpdatePerfilRequestDto:
+      type: object
+      additionalProperties: false
+      properties:
+        observaciones:
+          type: string
+          maxLength: 500
+          nullable: true
+        vehiculo:
+          type: string
+          maxLength: 150
+          nullable: true
+    CategoriaDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idCategoria
+        - nombre
+        - colorClave
+        - activa
+      properties:
+        idCategoria:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        colorClave:
+          type: string
+        activa:
+          type: boolean
+    EventoTipo:
+      type: string
+      enum:
+        - evento
+        - hackathon
+    AsistenteEventoDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idAsistencia
+        - idEvento
+        - idCursosUsuarios
+        - nombre
+        - fechaInscripcion
+      properties:
+        idAsistencia:
+          type: integer
+          format: int32
+        idEvento:
+          type: integer
+          format: int32
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        idUsuario:
+          type: integer
+          format: int32
+          nullable: true
+        nombre:
+          type: string
+        apellidos:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        imagen:
+          type: string
+          nullable: true
+        fechaInscripcion:
+          type: string
+          format: date-time
+    MiembroEquipoEstado:
+      type: string
+      enum:
+        - confirmado
+        - pendiente
+    MiembroEquipoHackathonDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idMiembroEquipo
+        - idEquipo
+        - idEvento
+        - idCursosUsuarios
+        - nombre
+        - estado
+        - fechaCreacion
+      properties:
+        idMiembroEquipo:
+          type: integer
+          format: int32
+        idEquipo:
+          type: integer
+          format: int32
+        idEvento:
+          type: integer
+          format: int32
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        idUsuario:
+          type: integer
+          format: int32
+          nullable: true
+        nombre:
+          type: string
+        apellidos:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        imagen:
+          type: string
+          nullable: true
+        estado:
+          $ref: '#/components/schemas/MiembroEquipoEstado'
+        fechaCreacion:
+          type: string
+          format: date-time
+    EquipoHackathonDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idEquipo
+        - idEvento
+        - nombre
+        - ideaProyecto
+        - maxMiembros
+        - idOwner
+        - fechaCreacion
+        - miembros
+      properties:
+        idEquipo:
+          type: integer
+          format: int32
+        idEvento:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        ideaProyecto:
+          type: string
+        maxMiembros:
+          type: integer
+          format: int32
+        idOwner:
+          type: integer
+          format: int32
+        nombreOwner:
+          type: string
+          nullable: true
+        fechaCreacion:
+          type: string
+          format: date-time
+        miembros:
+          type: array
+          items:
+            $ref: '#/components/schemas/MiembroEquipoHackathonDto'
+    EventoDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idEvento
+        - titulo
+        - descripcion
+        - tipo
+        - fechaHora
+        - ubicacion
+        - idOrganizador
+        - fechaCreacion
+        - categorias
+        - asistentes
+        - equipos
+      properties:
+        idEvento:
+          type: integer
+          format: int32
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/EventoTipo'
+        fechaHora:
+          type: string
+          format: date-time
+        fechaHoraFin:
+          type: string
+          format: date-time
+          nullable: true
+        ubicacion:
+          type: string
+        maxPorGrupo:
+          type: integer
+          format: int32
+          nullable: true
+        idOrganizador:
+          type: integer
+          format: int32
+        nombreOrganizador:
+          type: string
+          nullable: true
+        fechaCreacion:
+          type: string
+          format: date-time
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoriaDto'
+        asistentes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AsistenteEventoDto'
+        equipos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipoHackathonDto'
+    EventoDetalleDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idEvento
+        - titulo
+        - descripcion
+        - tipo
+        - fechaHora
+        - ubicacion
+        - idOrganizador
+        - fechaCreacion
+        - categorias
+        - asistentes
+        - equipos
+        - trayectos
+      properties:
+        idEvento:
+          type: integer
+          format: int32
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/EventoTipo'
+        fechaHora:
+          type: string
+          format: date-time
+        fechaHoraFin:
+          type: string
+          format: date-time
+          nullable: true
+        ubicacion:
+          type: string
+        maxPorGrupo:
+          type: integer
+          format: int32
+          nullable: true
+        idOrganizador:
+          type: integer
+          format: int32
+        nombreOrganizador:
+          type: string
+          nullable: true
+        fechaCreacion:
+          type: string
+          format: date-time
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoriaDto'
+        asistentes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AsistenteEventoDto'
+        equipos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipoHackathonDto'
+        trayectos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrayectoDto'
+    CreateEventoRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - titulo
+        - descripcion
+        - tipo
+        - fechaHora
+        - ubicacion
+      properties:
+        titulo:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+          maxLength: 1000
+        tipo:
+          $ref: '#/components/schemas/EventoTipo'
+        fechaHora:
+          type: string
+          format: date-time
+        fechaHoraFin:
+          type: string
+          format: date-time
+          nullable: true
+        ubicacion:
+          type: string
+          maxLength: 150
+        maxPorGrupo:
+          type: integer
+          format: int32
+          nullable: true
+        categoriaIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+          nullable: true
+    UpdateEventoRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - titulo
+        - descripcion
+        - tipo
+        - fechaHora
+        - ubicacion
+      properties:
+        titulo:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+          maxLength: 1000
+        tipo:
+          $ref: '#/components/schemas/EventoTipo'
+        fechaHora:
+          type: string
+          format: date-time
+        fechaHoraFin:
+          type: string
+          format: date-time
+          nullable: true
+        ubicacion:
+          type: string
+          maxLength: 150
+        maxPorGrupo:
+          type: integer
+          format: int32
+          nullable: true
+        categoriaIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+          nullable: true
+    CreateEquipoHackathonRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - ideaProyecto
+        - maxMiembros
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        ideaProyecto:
+          type: string
+          maxLength: 500
+        maxMiembros:
+          type: integer
+          format: int32
+          minimum: 2
+        invitedIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+          nullable: true
+    UpdateEquipoHackathonRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - ideaProyecto
+        - maxMiembros
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        ideaProyecto:
+          type: string
+          maxLength: 500
+        maxMiembros:
+          type: integer
+          format: int32
+          minimum: 2
+        memberIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+          nullable: true
+        invitedIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+          nullable: true
+    InvitationDecision:
+      type: string
+      enum:
+        - accepted
+        - declined
+    RespondInvitationRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - decision
+      properties:
+        decision:
+          $ref: '#/components/schemas/InvitationDecision'
+    TransferOwnerRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - nuevoOwnerIdCursosUsuarios
+      properties:
+        nuevoOwnerIdCursosUsuarios:
+          type: integer
+          format: int32
+    SolicitudTrayectoEstado:
+      type: string
+      enum:
+        - pendiente
+        - aceptada
+        - rechazada
+    SolicitudTrayectoDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idSolicitud
+        - idTrayecto
+        - idPasajero
+        - nombrePasajero
+        - estado
+        - fechaSolicitud
+      properties:
+        idSolicitud:
+          type: integer
+          format: int32
+        idTrayecto:
+          type: integer
+          format: int32
+        idPasajero:
+          type: integer
+          format: int32
+        idUsuarioPasajero:
+          type: integer
+          format: int32
+          nullable: true
+        nombrePasajero:
+          type: string
+        apellidosPasajero:
+          type: string
+          nullable: true
+        emailPasajero:
+          type: string
+          nullable: true
+        imagenPasajero:
+          type: string
+          nullable: true
+        observacionesPasajero:
+          type: string
+          nullable: true
+        estado:
+          $ref: '#/components/schemas/SolicitudTrayectoEstado'
+        fechaSolicitud:
+          type: string
+          format: date-time
+        fechaRespuesta:
+          type: string
+          format: date-time
+          nullable: true
+    TrayectoDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idTrayecto
+        - idConductor
+        - nombreConductor
+        - origen
+        - destino
+        - fechaHora
+        - tieneVuelta
+        - plazasTotales
+        - plazasLibres
+        - dividirGastos
+        - observacionesConductor
+        - fechaCreacion
+        - solicitudes
+      properties:
+        idTrayecto:
+          type: integer
+          format: int32
+        idConductor:
+          type: integer
+          format: int32
+        idUsuarioConductor:
+          type: integer
+          format: int32
+          nullable: true
+        nombreConductor:
+          type: string
+        apellidosConductor:
+          type: string
+          nullable: true
+        emailConductor:
+          type: string
+          nullable: true
+        imagenConductor:
+          type: string
+          nullable: true
+        vehiculoConductor:
+          type: string
+          nullable: true
+        idEvento:
+          type: integer
+          format: int32
+          nullable: true
+        tituloEvento:
+          type: string
+          nullable: true
+        origen:
+          type: string
+        destino:
+          type: string
+        fechaHora:
+          type: string
+          format: date-time
+        tieneVuelta:
+          type: boolean
+        fechaHoraVuelta:
+          type: string
+          format: date-time
+          nullable: true
+        plazasTotales:
+          type: integer
+          format: int32
+        plazasLibres:
+          type: integer
+          format: int32
+        dividirGastos:
+          type: boolean
+        observacionesConductor:
+          type: string
+        fechaCreacion:
+          type: string
+          format: date-time
+        solicitudes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolicitudTrayectoDto'
+    CreateTrayectoRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - origen
+        - destino
+        - fechaHora
+        - tieneVuelta
+        - plazasTotales
+        - dividirGastos
+        - observacionesConductor
+      properties:
+        idEvento:
+          type: integer
+          format: int32
+          nullable: true
+        origen:
+          type: string
+          maxLength: 150
+        destino:
+          type: string
+          maxLength: 150
+        fechaHora:
+          type: string
+          format: date-time
+        tieneVuelta:
+          type: boolean
+        fechaHoraVuelta:
+          type: string
+          format: date-time
+          nullable: true
+        plazasTotales:
+          type: integer
+          format: int32
+          minimum: 1
+        dividirGastos:
+          type: boolean
+        observacionesConductor:
+          type: string
+          maxLength: 500
+    UpdateTrayectoRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - origen
+        - destino
+        - fechaHora
+        - tieneVuelta
+        - plazasTotales
+        - dividirGastos
+        - observacionesConductor
+      properties:
+        idEvento:
+          type: integer
+          format: int32
+          nullable: true
+        origen:
+          type: string
+          maxLength: 150
+        destino:
+          type: string
+          maxLength: 150
+        fechaHora:
+          type: string
+          format: date-time
+        tieneVuelta:
+          type: boolean
+        fechaHoraVuelta:
+          type: string
+          format: date-time
+          nullable: true
+        plazasTotales:
+          type: integer
+          format: int32
+          minimum: 1
+        dividirGastos:
+          type: boolean
+        observacionesConductor:
+          type: string
+          maxLength: 500
+    SolicitudDecision:
+      type: string
+      enum:
+        - aceptada
+        - rechazada
+    RespondSolicitudTrayectoRequestDto:
+      type: object
+      additionalProperties: false
+      required:
+        - estado
+      properties:
+        estado:
+          $ref: '#/components/schemas/SolicitudDecision'
+    NotificacionModoInteraccion:
+      type: string
+      enum:
+        - interactiva
+        - simple
+    NotificacionTipo:
+      type: string
+      enum:
+        - team_invite
+        - team_update
+        - event_update
+        - ride_request
+        - ride_update
+        - info
+    NotificacionEstado:
+      type: string
+      enum:
+        - pendiente
+        - aceptada
+        - rechazada
+        - info
+    NotificacionDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idNotificacion
+        - idCursosUsuariosDestino
+        - modoInteraccion
+        - tipo
+        - titulo
+        - mensaje
+        - estado
+        - leida
+        - fechaCreacion
+      properties:
+        idNotificacion:
+          type: integer
+          format: int32
+        idCursosUsuariosDestino:
+          type: integer
+          format: int32
+        idCursosUsuariosEmisor:
+          type: integer
+          format: int32
+          nullable: true
+        nombreEmisor:
+          type: string
+          nullable: true
+        modoInteraccion:
+          $ref: '#/components/schemas/NotificacionModoInteraccion'
+        tipo:
+          $ref: '#/components/schemas/NotificacionTipo'
+        idEvento:
+          type: integer
+          format: int32
+          nullable: true
+        idEquipo:
+          type: integer
+          format: int32
+          nullable: true
+        idTrayecto:
+          type: integer
+          format: int32
+          nullable: true
+        titulo:
+          type: string
+        mensaje:
+          type: string
+        estado:
+          $ref: '#/components/schemas/NotificacionEstado'
+        leida:
+          type: boolean
+        fechaCreacion:
+          type: string
+          format: date-time
+    BandejaNotificacionesDto:
+      type: object
+      additionalProperties: false
+      required:
+        - totalNoLeidas
+        - items
+      properties:
+        totalNoLeidas:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificacionDto'
+    ActividadCategoria:
+      type: string
+      enum:
+        - event
+        - ride
+        - profile
+    HistorialActividadDto:
+      type: object
+      additionalProperties: false
+      required:
+        - idActividad
+        - idCursosUsuarios
+        - categoria
+        - titulo
+        - detalle
+        - etiquetaEstado
+        - tono
+        - fechaRegistro
+      properties:
+        idActividad:
+          type: integer
+          format: int32
+        idCursosUsuarios:
+          type: integer
+          format: int32
+        categoria:
+          $ref: '#/components/schemas/ActividadCategoria'
+        titulo:
+          type: string
+        detalle:
+          type: string
+        etiquetaEstado:
+          type: string
+        tono:
+          type: string
+        fechaRegistro:
+          type: string
+          format: date-time
+security:
+  - BearerAuth: []
