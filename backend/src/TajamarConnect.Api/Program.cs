@@ -6,6 +6,8 @@ using TajamarConnect.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var openApiPath = Path.Combine(AppContext.BaseDirectory, "specs", "openapi", "api.yaml");
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
@@ -39,5 +41,22 @@ var app = builder.Build();
 
 app.UseCors("FrontendDev");
 app.MapControllers();
+
+app.MapGet("/api-docs/openapi.yaml", async () =>
+{
+    if (!File.Exists(openApiPath))
+    {
+        return Results.Problem("No se encontró specs/openapi/api.yaml.", statusCode: 500);
+    }
+
+    var yaml = await File.ReadAllTextAsync(openApiPath);
+    return Results.Text(yaml, "application/yaml");
+});
+
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/api-docs/openapi.yaml", "TajamarConnect API v0.1.0");
+    options.RoutePrefix = "swagger";
+});
 
 app.Run();
