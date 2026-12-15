@@ -1,39 +1,49 @@
+import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
+import { TopNav } from './components/TopNav';
+import { EventosView } from './components/EventosView';
+import { ViajesView } from './components/ViajesView';
+import { PerfilView } from './components/PerfilView';
+import { ActividadView } from './components/ActividadView';
+import type { MainTab } from './types/ui';
 
-function AuthenticatedHome() {
+function AuthenticatedApp() {
   const { user, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState<MainTab>('eventos');
+
+  if (!user) return null;
 
   return (
-    <main className="min-h-screen bg-[#0B1120] text-slate-100 px-6 py-10">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-indigo-400">Sesión iniciada</p>
-            <h1 className="font-display text-2xl font-bold text-slate-50">
-              Hola, {user?.nombre ?? 'estudiante'}
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="px-3.5 py-2 text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg hover:bg-rose-500/20 transition-colors cursor-pointer"
-          >
-            Cerrar sesión
-          </button>
-        </div>
-        <p className="text-sm text-slate-400">
-          El shell principal y la gestión de eventos se añaden en las siguientes features.
-        </p>
-      </div>
-    </main>
+    <div className="min-h-screen bg-[#0B1120] text-slate-100">
+      <TopNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        user={user}
+        onLogout={() => void logout()}
+      />
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
+        {activeTab === 'eventos' && (
+          <EventosView onNavigateToRides={(_idEvento?: number) => setActiveTab('viajes')} />
+        )}
+        {activeTab === 'viajes' && <ViajesView onNavigateToEvents={() => setActiveTab('eventos')} />}
+        {activeTab === 'perfil' && <PerfilView />}
+        {activeTab === 'actividad' && (
+          <ActividadView
+            onNavigateToEvents={() => setActiveTab('eventos')}
+            onNavigateToRides={() => setActiveTab('viajes')}
+          />
+        )}
+      </main>
+    </div>
   );
 }
 
 function AppContent() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
 
-  if (status === 'loading') {
+  if (status === 'loading' || (status === 'authenticated' && !user)) {
     return (
       <div className="min-h-screen bg-[#0B1120] text-slate-300 flex items-center justify-center">
         <p className="font-display text-sm">Restaurando sesión...</p>
@@ -41,7 +51,7 @@ function AppContent() {
     );
   }
 
-  return status === 'authenticated' ? <AuthenticatedHome /> : <AuthScreen />;
+  return status === 'authenticated' ? <AuthenticatedApp /> : <AuthScreen />;
 }
 
 export function App() {

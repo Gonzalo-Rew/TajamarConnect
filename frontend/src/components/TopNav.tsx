@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from 'react';
+import { Bell, ChevronDown, GraduationCap, LogOut } from 'lucide-react';
+import type { AuthenticatedUserDto } from '../api/generated/models';
+import type { MainTab } from '../types/ui';
+import { Avatar } from './Avatar';
+
+interface TopNavProps {
+  activeTab: MainTab;
+  onSelectTab: (tab: MainTab) => void;
+  user: AuthenticatedUserDto;
+  onLogout: () => void;
+}
+
+const NAV_ITEMS: { id: MainTab; label: string }[] = [
+  { id: 'eventos', label: 'Eventos' },
+  { id: 'viajes', label: 'Viajes' },
+  { id: 'perfil', label: 'Perfil' },
+  { id: 'actividad', label: 'Actividad' },
+];
+
+function getRoleLabel(role: string): string | null {
+  if (role === 'ADMINISTRADOR') return 'Admin';
+  if (role === 'PROFESOR') return 'Profesor';
+  return null;
+}
+
+export function TopNav({ activeTab, onSelectTab, user, onLogout }: TopNavProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const roleLabel = getRoleLabel(user.role);
+  const fullName = `${user.nombre}${user.apellidos ? ` ${user.apellidos}` : ''}`.trim();
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent): void => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <header className="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-slate-800/80">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        <button
+          type="button"
+          onClick={() => onSelectTab('eventos')}
+          className="font-display text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 hover:text-indigo-300 transition-colors cursor-pointer"
+        >
+          TajamarConnect
+        </button>
+
+        <nav aria-label="Secciones principales" className="hidden md:flex items-center gap-6">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                className={`relative py-2 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive ? 'text-slate-50' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-indigo-500 rounded-full"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled
+            title="Notificaciones: próximamente"
+            aria-label="Notificaciones (próximamente)"
+            className="relative flex items-center gap-1.5 py-2 px-2.5 rounded-lg bg-[#111827] border border-slate-800 text-slate-500 cursor-not-allowed"
+          >
+            <Bell className="w-4 h-4" />
+          </button>
+
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg bg-[#111827] border border-slate-800 hover:border-slate-700 text-sm text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Avatar src={user.imagen} name={fullName} size="sm" />
+              <span className="max-w-[130px] truncate font-medium">{user.nombre}</span>
+              {roleLabel && (
+                <span
+                  className={`text-[11px] font-medium ${
+                    roleLabel === 'Admin' ? 'text-indigo-300' : 'text-amber-300'
+                  }`}
+                >
+                  {roleLabel}
+                </span>
+              )}
+              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-72 bg-[#111827] border border-slate-800 rounded-xl shadow-xl py-2 z-50">
+                <div className="px-4 py-3 border-b border-slate-800 space-y-1">
+                  <p className="text-xs font-semibold text-slate-100 truncate">{fullName}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                  {user.curso && (
+                    <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                      <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
+                      <span className="truncate">{user.curso.nombre}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="px-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <nav
+        aria-label="Navegación móvil"
+        className="md:hidden border-t border-slate-800/70 px-4 py-1.5 flex items-center justify-around gap-2"
+      >
+        {NAV_ITEMS.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectTab(item.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${
+                isActive ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+    </header>
+  );
+}
