@@ -87,6 +87,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventoDetalleDto | null>(null);
+  const [detailRefreshKey, setDetailRefreshKey] = useState(0);
 
   const me = user?.idCursosUsuarios ?? -1;
 
@@ -157,7 +158,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     return () => {
       active = false;
     };
-  }, [selectedEventId]);
+  }, [selectedEventId, detailRefreshKey]);
 
   const filteredEvents = useMemo(() => {
     return events
@@ -239,6 +240,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     }
     setEditingEvent(null);
     await loadData();
+    setDetailRefreshKey((key) => key + 1);
   };
 
   const deleteEvent = async (evento: EventoDto): Promise<void> => {
@@ -272,6 +274,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
         }
       }
       await loadData();
+      setDetailRefreshKey((key) => key + 1);
     } catch (error) {
       setActionError(getErrorMessage(error, 'No se pudo actualizar la asistencia.'));
     }
@@ -872,8 +875,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     usuarios={users}
                     onChanged={async () => {
                       await loadData();
-                      const response = await eventosGetById(activeEvent.idEvento);
-                      if (response.status === 200) setDetail(response.data);
+                      setDetailRefreshKey((key) => key + 1);
                     }}
                   />
                 </div>
