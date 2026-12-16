@@ -145,6 +145,10 @@ Este documento es el registro vivo de entidades persistentes, tablas y convencio
 | `IDEVENTO` | `Idevento` | `int` | Sí | FK opcional -> `EVENTOS.IDEVENTO` |
 | `ORIGEN` | `Origen` | `nvarchar(150)` | No | Punto de salida |
 | `DESTINO` | `Destino` | `nvarchar(150)` | No | Punto de llegada |
+| `ORIGEN_LATITUD` | `OrigenLatitud` | `decimal(9,6)` | Sí | WGS84 ±90 grados |
+| `ORIGEN_LONGITUD` | `OrigenLongitud` | `decimal(9,6)` | Sí | WGS84 ±180 grados |
+| `DESTINO_LATITUD` | `DestinoLatitud` | `decimal(9,6)` | Sí | WGS84 ±90 grados |
+| `DESTINO_LONGITUD` | `DestinoLongitud` | `decimal(9,6)` | Sí | WGS84 ±180 grados |
 | `FECHA_HORA` | `FechaHora` | `datetime` | No | Fecha y hora de salida |
 | `TIENE_VUELTA` | `TieneVuelta` | `bit` | No | Indica si incluye viaje de regreso |
 | `FECHA_HORA_VUELTA` | `FechaHoraVuelta` | `datetime` | Sí | Obligatoria y `> FECHA_HORA` cuando `TIENE_VUELTA = 1` |
@@ -152,6 +156,8 @@ Este documento es el registro vivo de entidades persistentes, tablas y convencio
 | `DIVIDIR_GASTOS` | `DividirGastos` | `bit` | No | Default `1` |
 | `OBSERVACIONES_CONDUCTOR` | `ObservacionesConductor` | `nvarchar(500)` | No | Notas del conductor |
 | `FECHA_CREACION` | `FechaCreacion` | `datetime` | No | Default `(getdate())` |
+
+Cada extremo admite un par completo o dos valores nulos para datos anteriores. Aplicar restricciones CHECK de integridad del par y rangos inclusivos. Conservar los registros existentes sin inferir posiciones. Las reglas de alta y edición figuran en viajes.md §9.
 
 #### `SolicitudesTrayecto` (Tabla `dbo.SOLICITUDES_TRAYECTO`)
 | Columna SQL | Propiedad C# | Tipo | Nulable | Restricciones / Notas |
