@@ -8,31 +8,43 @@ import { PerfilView } from './components/PerfilView';
 import { ActividadView } from './components/ActividadView';
 import type { MainTab } from './types/ui';
 
+import type { NotificacionDto } from './api/generated/models';
+
 function AuthenticatedApp() {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<MainTab>('eventos');
 
+  const [target, setTarget] = useState<NotificacionDto>();
+  const [navigation, setNavigation] = useState(0);
+  const [revision, setRevision] = useState(0);
+  function navigate(tab: MainTab, item?: NotificacionDto) {
+    setTarget(item);
+    if (item) setNavigation(value => value + 1);
+    setActiveTab(tab);
+  }
   if (!user) return null;
 
   return (
     <div className="min-h-screen bg-[#0B1120] text-slate-100">
       <TopNav
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={navigate}
+        onResponded={tab => { if (tab === activeTab) setRevision(value => value + 1); }}
         user={user}
         onLogout={() => void logout()}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
         {activeTab === 'eventos' && (
-          <EventosView onNavigateToRides={(_idEvento?: number) => setActiveTab('viajes')} />
+          <EventosView key={navigation} initialEventId={target?.idEvento} initialTeamId={target?.idEquipo}
+            revision={revision} onNavigateToRides={(_idEvento?: number) => navigate('viajes')} />
         )}
-        {activeTab === 'viajes' && <ViajesView onNavigateToEvents={() => setActiveTab('eventos')} />}
+        {activeTab === 'viajes' && <ViajesView key={navigation} initialRideId={target?.idTrayecto} revision={revision} onNavigateToEvents={() => navigate('eventos')} />}
         {activeTab === 'perfil' && <PerfilView />}
         {activeTab === 'actividad' && (
           <ActividadView
-            onNavigateToEvents={() => setActiveTab('eventos')}
-            onNavigateToRides={() => setActiveTab('viajes')}
+            onNavigateToEvents={() => navigate('eventos')}
+            onNavigateToRides={() => navigate('viajes')}
           />
         )}
       </main>

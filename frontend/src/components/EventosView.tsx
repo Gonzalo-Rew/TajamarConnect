@@ -49,6 +49,9 @@ import { EquiposHackathon } from './EquiposHackathon';
 import { EventoFormModal } from './EventoFormModal';
 
 interface EventosViewProps {
+  initialEventId?: number | null;
+  initialTeamId?: number | null;
+  revision?: number;
   onNavigateToRides: (idEvento?: number) => void;
 }
 
@@ -65,7 +68,7 @@ const CATEGORY_SWATCH: Record<string, string> = {
   cyan: 'bg-cyan-400',
 };
 
-export function EventosView({ onNavigateToRides }: EventosViewProps) {
+export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, revision }: EventosViewProps) {
   const { user } = useAuth();
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => localDateKey(today), [today]);
@@ -135,7 +138,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+  }, [loadData, revision]);
 
   useEffect(() => {
     if (events.length === 0) {
@@ -148,7 +151,9 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
 
     if ((isInitial && selectedEventId === null) || (selectedEventId !== null && !selectedStillExists)) {
       hasInitializedSelectionRef.current = true;
-      const first = events[0];
+      const first = isInitial && initialEventId
+        ? events.find(event => event.idEvento === initialEventId)
+        : events[0];
       if (first) {
         setSelectedEventId(first.idEvento);
         setSelectedDate(getDateKey(first.fechaHora));
@@ -158,7 +163,22 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     } else if (isInitial) {
       hasInitializedSelectionRef.current = true;
     }
-  }, [events, selectedEventId, today]);
+  }, [events, selectedEventId, today, initialEventId]);
+
+  const located = useRef(false);
+  useEffect(() => {
+    if (located.current || !initialEventId || loading || loadError) return;
+    if (!events.some(event => event.idEvento === initialEventId)) {
+      located.current = true;
+      setActionError('El evento del aviso ya no está disponible.');
+      return;
+    }
+    if (detail?.idEvento !== initialEventId) return;
+    located.current = true;
+    const team = initialTeamId ? document.getElementById('team-' + initialTeamId) : null;
+    if (initialTeamId && !team) setActionError('El equipo del aviso ya no está disponible.');
+    (team ?? document.getElementById('event-detail'))?.focus();
+  }, [detail, events, initialEventId, initialTeamId, loading, loadError]);
 
   useEffect(() => {
     if (selectedEventId === null) {
@@ -178,7 +198,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     return () => {
       active = false;
     };
-  }, [selectedEventId, detailRefreshKey]);
+  }, [selectedEventId, detailRefreshKey, revision]);
 
   const filteredEvents = useMemo(() => {
     return events
@@ -723,7 +743,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
           </div>
         )}
 
-        <aside className="xl:col-span-4 bg-[#111827] border border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
+        <aside id="event-detail" tabIndex={-1} className="scroll-mt-24 focus:ring-2 focus:ring-indigo-400 xl:col-span-4 bg-[#111827] border border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
             <div>
               <p className="text-xs text-slate-400">Fecha seleccionada</p>

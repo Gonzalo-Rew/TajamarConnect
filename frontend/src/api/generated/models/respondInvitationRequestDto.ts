@@ -8,5 +8,11 @@
 import type { InvitationDecision } from './invitationDecision';
 
 export interface RespondInvitationRequestDto {
+  /**
+   * Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+   * @minimum 1
+   * @nullable
+   */
+  idNotificacion?: number | null;
   decision: InvitationDecision;
 }

@@ -8,5 +8,11 @@
 import type { SolicitudDecision } from './solicitudDecision';
 
 export interface RespondSolicitudTrayectoRequestDto {
+  /**
+   * Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+   * @minimum 1
+   * @nullable
+   */
+  idNotificacion?: number | null;
   estado: SolicitudDecision;
 }

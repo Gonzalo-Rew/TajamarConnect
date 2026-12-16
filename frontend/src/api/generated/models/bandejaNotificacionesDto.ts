@@ -8,6 +8,11 @@
 import type { NotificacionDto } from './notificacionDto';
 
 export interface BandejaNotificacionesDto {
+  /**
+   * Cursor exclusivo para otra página o nulo al terminar
+   * @nullable
+   */
+  siguienteAntesDe?: number | null;
   totalNoLeidas: number;
   items: NotificacionDto[];
 }

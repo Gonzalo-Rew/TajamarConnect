@@ -24,6 +24,8 @@ import { useViajes } from '../hooks/useViajes';
 import { useAuth } from '../context/AuthContext';
 
 interface ViajesViewProps {
+  initialRideId?: number | null;
+  revision?: number;
   onNavigateToEvents: () => void;
 }
 
@@ -41,9 +43,9 @@ const OBSERVATION_SUGGESTIONS = [
   'Espacio libre para mochilas',
 ] as const;
 
-export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
+export function ViajesView({ onNavigateToEvents, initialRideId, revision }: ViajesViewProps) {
   const { user: authUser } = useAuth();
-  const currentUserId = authUser ? String(authUser.idUsuario) : null;
+  const currentUserId = authUser ? String(authUser.idCursosUsuarios) : null;
 
   const {
     rides,
@@ -72,6 +74,13 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
     respondToRequest,
     refreshRides,
   } = useViajes(currentUserId);
+
+  const previousRevision = useRef(revision);
+  useEffect(() => {
+    if (previousRevision.current === revision) return;
+    previousRevision.current = revision;
+    void refreshRides();
+  }, [revision, refreshRides]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingRideId, setEditingRideId] = useState<string | null>(null);
@@ -107,6 +116,20 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
     }
   }, [filteredRides]);
 
+  const located = useRef(false);
+  const [missingRide, setMissingRide] = useState(false);
+  useEffect(() => {
+    if (!initialRideId || located.current || isLoadingRides || isLoadingUsers || isLoadingEvents || ridesError) return;
+    located.current = true;
+    const ride = document.getElementById('ride-' + initialRideId);
+    if (!ride) {
+      setMissingRide(true);
+      return;
+    }
+    setSelectedRideId(String(initialRideId));
+    ride.focus();
+  }, [initialRideId, isLoadingRides, isLoadingUsers, isLoadingEvents, ridesError]);
+
   useEffect(() => {
     const presetEventId = eventFilter !== 'all' ? eventFilter : '';
     const presetEvent = presetEventId ? events.find(e => String(e.idEvento) === presetEventId) : undefined;
@@ -119,7 +142,7 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
 
   const profileMap = useMemo(() => {
     const map = new Map<string, UsuarioCampusDto>();
-    users.forEach((p) => map.set(String(p.idUsuario), p));
+    users.forEach((p) => map.set(String(p.idCursosUsuarios), p));
     return map;
   }, [users]);
 
@@ -346,6 +369,7 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
 
   return (
     <section className="space-y-6">
+      {missingRide && <p role="status" className="text-sm text-amber-300">El viaje del aviso ya no está disponible.</p>}
       {/* Section Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
         <div className="space-y-1.5">
@@ -457,7 +481,7 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
 
       {/* Interactive Campus Route Map */}
       {showMap && (
-        <div ref={mapContainerRef}>
+        <div ref={mapContainerRef} className="isolate">
           <ViajesMap
             rides={filteredRides}
             selectedRideId={selectedRideId}
@@ -509,6 +533,8 @@ export function ViajesView({ onNavigateToEvents }: ViajesViewProps) {
             return (
               <article
                 key={ride.id}
+                tabIndex={-1}
+                id={'ride-' + ride.id}
                 onClick={() => setSelectedRideId(ride.id)}
                 className={`bg-[#111827] border rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-colors ${
                   isMapSelected

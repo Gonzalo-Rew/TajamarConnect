@@ -89,7 +89,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
   // Build lookup maps
   const userMap = useMemo(() => {
     const map = new Map<string, UsuarioCampusDto>();
-    users.forEach((u) => map.set(String(u.idUsuario), u));
+    users.forEach((u) => map.set(String(u.idCursosUsuarios), u));
     return map;
   }, [users]);
 

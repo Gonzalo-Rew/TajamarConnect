@@ -11,6 +11,7 @@ import type {
   AuthSessionDto,
   AuthenticatedUserDto,
   BadRequestResponse,
+  BandejaListParams,
   BandejaNotificacionesDto,
   CategoriaDto,
   ConflictResponse,
@@ -27,6 +28,7 @@ import type {
   NotFoundResponse,
   NotificacionDto,
   PerfilCompletoDto,
+  ProblemDetailsDto,
   RespondInvitationRequestDto,
   RespondSolicitudTrayectoRequestDto,
   SolicitudTrayectoDto,
@@ -34,6 +36,8 @@ import type {
   TransferOwnerRequestDto,
   TrayectoDto,
   TrayectosListParams,
+  UbicacionDto,
+  UbicacionesSearchParams,
   UnauthorizedResponse,
   UpdateEquipoHackathonRequestDto,
   UpdateEventoRequestDto,
@@ -408,7 +412,7 @@ export const eventosList = async (params?: EventosListParams, options?: RequestI
 
 
 /**
- * @summary Crea un evento abierto o un hackathon e inscribe al creador
+ * @summary Crea un evento abierto o un hackathon sin inscribir al creador
  */
 export type eventosCreateResponse201 = {
   data: EventoDetalleDto
@@ -1192,6 +1196,71 @@ export const equiposTransferOwner = async (idEvento: number,
 
 
 /**
+ * @summary Busca hasta cinco lugares públicos por consulta explícita
+ */
+export type ubicacionesSearchResponse200 = {
+  data: UbicacionDto[]
+  status: 200
+}
+
+export type ubicacionesSearchResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type ubicacionesSearchResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type ubicacionesSearchResponse429 = {
+  data: ProblemDetailsDto
+  status: 429
+}
+
+export type ubicacionesSearchResponse503 = {
+  data: ProblemDetailsDto
+  status: 503
+}
+    
+export type ubicacionesSearchResponseSuccess = (ubicacionesSearchResponse200) & {
+  headers: Headers;
+};
+export type ubicacionesSearchResponseError = (ubicacionesSearchResponse400 | ubicacionesSearchResponse401 | ubicacionesSearchResponse429 | ubicacionesSearchResponse503) & {
+  headers: Headers;
+};
+
+export type ubicacionesSearchResponse = (ubicacionesSearchResponseSuccess | ubicacionesSearchResponseError)
+
+export const getUbicacionesSearchUrl = (params: UbicacionesSearchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/ubicaciones?${stringifiedParams}` : `/api/ubicaciones`
+}
+
+export const ubicacionesSearch = async (params: UbicacionesSearchParams, options?: RequestInit): Promise<ubicacionesSearchResponse> => {
+  
+  return customFetch<ubicacionesSearchResponse>(getUbicacionesSearchUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
  * @summary Lista trayectos compartidos con filtros opcionales
  */
 export type trayectosListResponse200 = {
@@ -1619,6 +1688,61 @@ export const trayectosRespondSolicitud = async (idTrayecto: number,
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
       respondSolicitudTrayectoRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Consulta avisos por identificador descendente y cuenta global de no leídos
+ */
+export type bandejaListResponse200 = {
+  data: BandejaNotificacionesDto
+  status: 200
+}
+
+export type bandejaListResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type bandejaListResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type bandejaListResponseSuccess = (bandejaListResponse200) & {
+  headers: Headers;
+};
+export type bandejaListResponseError = (bandejaListResponse400 | bandejaListResponse401) & {
+  headers: Headers;
+};
+
+export type bandejaListResponse = (bandejaListResponseSuccess | bandejaListResponseError)
+
+export const getBandejaListUrl = (params?: BandejaListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/notificaciones/bandeja?${stringifiedParams}` : `/api/notificaciones/bandeja`
+}
+
+export const bandejaList = async (params?: BandejaListParams, options?: RequestInit): Promise<bandejaListResponse> => {
+  
+  return customFetch<bandejaListResponse>(getBandejaListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
   }
 );}
 

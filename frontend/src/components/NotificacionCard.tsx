@@ -16,6 +16,7 @@ interface NotificacionCardProps {
   notification: NotificacionDto;
   destination: MainTab | null;
   isMutating: boolean;
+  onRespond: (accept: boolean) => Promise<void>;
   onDelete: (idNotificacion: number) => Promise<void>;
   onMarkRead: (idNotificacion: number) => Promise<void>;
   onNavigate: (tab: MainTab) => void;
@@ -81,6 +82,7 @@ export function NotificacionCard({
   notification,
   destination,
   isMutating,
+  onRespond,
   onDelete,
   onMarkRead,
   onNavigate,
@@ -141,10 +143,11 @@ export function NotificacionCard({
           <Icon className="h-4 w-4" />
         </span>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           {destination ? (
             <button
               type="button"
+              disabled={isMutating}
               onClick={() => onNavigate(destination)}
               aria-label={`Abrir ${notification.titulo}`}
               className="block w-full text-left hover:text-slate-100"
@@ -155,7 +158,17 @@ export function NotificacionCard({
             <div>{content}</div>
           )}
 
-          <div className="mt-3 flex items-center gap-3">
+          {notification.modoInteraccion === 'interactiva' && notification.estado === 'pendiente' &&
+            ((notification.tipo === 'team_invite' && !!notification.idEquipo && !!notification.idEvento) ||
+             (notification.tipo === 'ride_request' && !!notification.idTrayecto && !!notification.idCursosUsuariosEmisor)) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={isMutating} onClick={() => void onRespond(true)}
+                className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50">Aceptar</button>
+              <button type="button" disabled={isMutating} onClick={() => void onRespond(false)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50">Rechazar</button>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             {!notification.leida && (
               <button
                 type="button"

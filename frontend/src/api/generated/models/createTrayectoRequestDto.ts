@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
+ */
 export interface CreateTrayectoRequestDto {
   /** @nullable */
   idEvento?: number | null;
@@ -13,6 +16,26 @@ export interface CreateTrayectoRequestDto {
   origen: string;
   /** @maxLength 150 */
   destino: string;
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  origenLatitud?: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  origenLongitud?: number;
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  destinoLatitud?: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  destinoLongitud?: number;
   fechaHora: string;
   tieneVuelta: boolean;
   /** @nullable */

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, GraduationCap, LogOut, UserRound} from "lucide-react";
-import type { AuthenticatedUserDto } from "../api/generated/models";
+import type { AuthenticatedUserDto, NotificacionDto } from "../api/generated/models";
 import type { MainTab } from "../types/ui";
 import { Avatar } from "./Avatar";
 import { NotificacionesPopover } from "./NotificacionesPopover";
 
 interface TopNavProps {
   activeTab: MainTab;
-  onSelectTab: (tab: MainTab) => void;
+  onSelectTab: (tab: MainTab, item?: NotificacionDto) => void;
+  onResponded: (tab: MainTab) => void;
   user: AuthenticatedUserDto;
   onLogout: () => void;
 }
@@ -27,6 +28,7 @@ function getRoleLabel(role: string): string | null {
 export function TopNav({
   activeTab,
   onSelectTab,
+  onResponded,
   user,
   onLogout,
 }: TopNavProps) {
@@ -56,9 +58,21 @@ export function TopNav({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!notifOpen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotifOpen(false);
+        notifRef.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [notifOpen]);
+
   return (
     <header className="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-slate-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-8">
         <button
           type="button"
           onClick={() => onSelectTab("eventos")}
@@ -131,6 +145,7 @@ export function TopNav({
               isOpen={notifOpen}
               onClose={() => setNotifOpen(false)}
               onNavigate={onSelectTab}
+              onResponded={onResponded}
               onUnreadCountChange={setUnreadCount}
             />
           </div>
