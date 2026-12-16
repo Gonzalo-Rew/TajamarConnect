@@ -29,6 +29,8 @@ tags:
     description: Búsqueda de puntos de encuentro
   - name: Trayectos
     description: Viajes compartidos y solicitudes de plaza
+  - name: Bandeja
+    description: Consulta paginada de avisos del usuario
   - name: Notificaciones
     description: Bandeja de notificaciones del usuario
   - name: Actividad
@@ -764,6 +766,44 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/notificaciones/bandeja:
+    get:
+      tags:
+        - Bandeja
+      operationId: Bandeja_List
+      summary: Consulta avisos por identificador descendente y cuenta global de no leídos
+      parameters:
+        - name: antesDe
+          in: query
+          description: Identificador exclusivo del último aviso mostrado
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: filtro
+          in: query
+          schema:
+            type: string
+            enum: [todas, noLeidas, pendientes]
+        - name: limite
+          in: query
+          description: Tamaño de página, 20 si se omite
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Página de avisos, por defecto todas las categorías
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BandejaNotificacionesDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /api/notificaciones:
     get:
       tags:
@@ -1545,6 +1585,12 @@ components:
       required:
         - decision
       properties:
+        idNotificacion:
+          description: Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
         decision:
           $ref: '#/components/schemas/InvitationDecision'
     TransferOwnerRequestDto:
@@ -1869,6 +1915,12 @@ components:
       required:
         - estado
       properties:
+        idNotificacion:
+          description: Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
         estado:
           $ref: '#/components/schemas/SolicitudDecision'
     NotificacionModoInteraccion:
@@ -1953,6 +2005,11 @@ components:
         - totalNoLeidas
         - items
       properties:
+        siguienteAntesDe:
+          type: integer
+          format: int32
+          nullable: true
+          description: Cursor exclusivo para otra página o nulo al terminar
         totalNoLeidas:
           type: integer
           format: int32

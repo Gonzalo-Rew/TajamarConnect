@@ -19,7 +19,7 @@ Definir la estructura visual y de navegación que aparece después del login: ca
 - Navegación de escritorio y móvil; el estado activo se resalta.
 - Identidad del usuario autenticado (`AuthenticatedUserDto`): nombre, avatar/ iniciales, rol y curso activo cuando estén disponibles.
 - Menú de usuario con **Cerrar sesión** (usa el flujo de la feature `login`).
-- Campana de notificaciones como **slot reservado**: visible y deshabilitada con texto “Próximamente” hasta la feature `notificaciones`.
+- Campana activa con contador y bandeja según notificaciones.md.
 - Componentes *stub* provisionales para Viajes, Perfil y Actividad, con la firma de props prevista ya montada en `App.tsx`.
 
 ### No incluye (Fuera de alcance)
