@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Check, Crown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import {
@@ -24,6 +24,7 @@ interface EquiposHackathonProps {
   evento: EventoDetalleDto;
   currentUser: AuthenticatedUserDto;
   usuarios: UsuarioCampusDto[];
+  createRequestNonce?: number;
   onChanged: () => Promise<void>;
 }
 
@@ -48,6 +49,7 @@ export function EquiposHackathon({
   evento,
   currentUser,
   usuarios,
+  createRequestNonce,
   onChanged,
 }: EquiposHackathonProps) {
   const [form, setForm] = useState<TeamFormState | null>(null);
@@ -92,6 +94,13 @@ export function EquiposHackathon({
     setForm({ ...EMPTY_FORM, editingTeam: null, maxMiembros: maxAllowed });
     setFormError('');
   };
+
+  useEffect(() => {
+    if (createRequestNonce && createRequestNonce > 0) {
+      openCreateForm();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createRequestNonce]);
 
   const openEditForm = (equipo: EquipoHackathonDto): void => {
     if (!isOwner(equipo)) return;
