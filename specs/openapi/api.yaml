@@ -200,7 +200,7 @@ paths:
     post:
       tags:
         - Eventos
-      summary: Crea un evento abierto o un hackathon e inscribe al creador
+      summary: Crea un evento abierto o un hackathon sin inscribir al creador
       operationId: Eventos_Create
       requestBody:
         required: true
