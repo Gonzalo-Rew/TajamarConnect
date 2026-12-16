@@ -91,7 +91,16 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const [editingEvent, setEditingEvent] = useState<EventoDetalleDto | null>(null);
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [teamPromptEvent, setTeamPromptEvent] = useState<EventoDetalleDto | null>(null);
-  const [teamCreateNonce, setTeamCreateNonce] = useState(0);
+  const teamForm = useRef<{ open: () => void }>(null);
+  const [confirmation, setConfirmation] = useState<{
+    kind: 'delete' | 'cancel';
+    event: EventoDto;
+  } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (confirmation) dialog.current?.showModal();
+  }, [confirmation]);
 
   const me = user?.idCursosUsuarios ?? -1;
 
@@ -208,7 +217,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   }, [viewYear, viewMonth]);
 
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
-  const activeEvent = detail ?? null;
+  const activeEvent = detail?.idEvento === selectedEventId ? detail : null;
   const isAdmin = user?.role === 'ADMINISTRADOR';
   const canManage = activeEvent !== null && (activeEvent.idOrganizador === me || isAdmin);
   const isAttending =
@@ -248,8 +257,18 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
         throw new Error(response.data.detail ?? response.data.title ?? 'No se pudo crear.');
       }
       const created = response.data;
+      // Keep selection valid while the list refreshes, even for the first event.
+      setEvents((current) => [...current, created]);
+      setDetail(created);
       setSelectedEventId(created.idEvento);
-      setSelectedDate(getDateKey(created.fechaHora));
+      const date = getDateKey(created.fechaHora);
+      setSelectedDate(date);
+      setViewYear(Number(date.slice(0, 4)));
+      setViewMonth(Number(date.slice(5, 7)) - 1);
+      if (typeFilter !== 'all' && typeFilter !== created.tipo) setTypeFilter('all');
+      if (!created.categorias.some((category) => category.idCategoria === categoryFilter)) {
+        setCategoryFilter('all');
+      }
       if (created.tipo === EventoTipo.hackathon) {
         setTeamPromptEvent(created);
       }
@@ -260,7 +279,6 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   };
 
   const deleteEvent = async (evento: EventoDto): Promise<void> => {
-    if (!window.confirm(`¿Eliminar "${evento.titulo}"?`)) return;
     setActionError('');
     try {
       const response = await eventosDelete(evento.idEvento);
@@ -274,12 +292,17 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     }
   };
 
+  const requestAttendance = (event: EventoDto): void => {
+    if (event.asistentes.some((person) => person.idCursosUsuarios === me)) {
+      setConfirmation({ kind: 'cancel', event });
+    } else {
+      void toggleAttendance(event);
+    }
+  };
+
   const toggleAttendance = async (evento: EventoDto | EventoDetalleDto): Promise<void> => {
     setActionError('');
     const attending = evento.asistentes.some((asistente) => asistente.idCursosUsuarios === me);
-    if (attending && !window.confirm('¿Quieres cancelar tu asistencia a este evento?')) {
-      return;
-    }
     try {
       if (attending) {
         const response = await eventosCancelAttendance(evento.idEvento);
@@ -667,7 +690,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                                 aria-label={`Eliminar ${evento.titulo}`}
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  void deleteEvent(evento);
+                                  setConfirmation({ kind: 'delete', event: evento });
                                 }}
                                 className="p-1.5 text-rose-300 bg-rose-500/10 rounded-md cursor-pointer"
                               >
@@ -681,7 +704,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setSelectedEventId(evento.idEvento);
-                                void toggleAttendance(evento);
+                                requestAttendance(evento);
                               }}
                               className={`px-3 py-1.5 text-xs rounded-md cursor-pointer ${
                                 attending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
@@ -810,7 +833,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void deleteEvent(activeEvent)}
+                      onClick={() => setConfirmation({ kind: 'delete', event: activeEvent })}
                       className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-rose-300 bg-rose-500/10 rounded-md cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Eliminar
@@ -821,7 +844,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                   <button
                     type="button"
                     disabled={attendanceBlocked}
-                    onClick={() => void toggleAttendance(activeEvent)}
+                    onClick={() => requestAttendance(activeEvent)}
                     className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
                       isAttending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
                     }`}
@@ -898,7 +921,8 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     evento={activeEvent}
                     currentUser={user}
                     usuarios={users}
-                    createRequestNonce={teamCreateNonce}
+                    key={activeEvent.idEvento}
+                    formRef={teamForm}
                     onChanged={async () => {
                       await loadData();
                       setDetailRefreshKey((key) => key + 1);
@@ -927,6 +951,43 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
           }}
           onSubmit={saveEvent}
         />
+      )}
+
+      {confirmation && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="confirm-event-title"
+          aria-describedby="confirm-event-description"
+          onClose={() => setConfirmation(null)}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-700 bg-[#111827] p-6 text-slate-100 shadow-2xl backdrop:bg-black/70"
+        >
+          <h2 id="confirm-event-title" className="font-display text-lg font-semibold">
+            {confirmation.kind === 'delete' ? '¿Eliminar evento?' : '¿Cancelar tu asistencia?'}
+          </h2>
+          <p id="confirm-event-description" className="mt-3 break-words text-sm text-slate-300">
+            {confirmation.kind === 'delete'
+              ? `Se eliminará «${confirmation.event.titulo}» para todos. Esta acción no se puede deshacer.`
+              : `Dejarás de figurar en la lista de asistentes de «${confirmation.event.titulo}».`}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button type="button" className="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800"
+              onClick={() => dialog.current?.close()}>
+              Volver
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-600"
+              onClick={() => {
+                dialog.current?.close();
+                setConfirmation(null);
+                if (confirmation.kind === 'delete') void deleteEvent(confirmation.event);
+                else void toggleAttendance(confirmation.event);
+              }}
+            >
+              {confirmation.kind === 'delete' ? 'Eliminar evento' : 'Cancelar mi asistencia'}
+            </button>
+          </div>
+        </dialog>
       )}
 
       {teamPromptEvent && (
@@ -980,7 +1041,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                   type="button"
                   onClick={() => {
                     setTeamPromptEvent(null);
-                    setTeamCreateNonce((nonce) => nonce + 1);
+                    teamForm.current?.open();
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg cursor-pointer"
                 >
