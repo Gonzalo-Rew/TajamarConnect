@@ -351,6 +351,12 @@ public sealed class EventosController(
             return ProblemResults.NotFound("No existe el evento solicitado.");
         }
 
+        if (string.Equals(evento.Tipo, "hackathon", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProblemResults.Conflict(
+                "Para apuntarte a un hackathon, únete a un equipo o crea el tuyo.");
+        }
+
         var existing = await db.EventoAsistentes
             .Include(a => a.IdcursosusuariosNavigation)
                 .ThenInclude(cu => cu.IdusuarioNavigation)
