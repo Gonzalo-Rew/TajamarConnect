@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, GraduationCap, LogOut } from "lucide-react";
+import { Bell, ChevronDown, GraduationCap, LogOut, UserRound} from "lucide-react";
 import type { AuthenticatedUserDto } from "../api/generated/models";
 import type { MainTab } from "../types/ui";
 import { Avatar } from "./Avatar";
