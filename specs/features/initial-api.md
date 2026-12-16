@@ -35,7 +35,7 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
    - Si se indica `FECHA_HORA_FIN`, debe cumplirse `FECHA_HORA_FIN > FECHA_HORA`.
    - En eventos de tipo `'evento'`, se asocian `categoriaIds[]` en `EVENTO_CATEGORIA` y `MAX_POR_GRUPO` es `null`.
    - En eventos de tipo `'hackathon'`, `MAX_POR_GRUPO >= 2` y no se asocian categorías.
-   - Al crear un evento se asigna `IDORGANIZADOR = IDCURSOSUSUARIOS` y se inscribe automáticamente al creador en `EVENTO_ASISTENTES`.
+   - Al crear un evento se asigna `IDORGANIZADOR = IDCURSOSUSUARIOS` sin insertar al creador en `EVENTO_ASISTENTES`. El organizador conserva sus permisos y participa por las mismas vías que los demás usuarios.
    - Solo `IDORGANIZADOR` o un usuario con rol `ADMINISTRADOR` pueden editar o eliminar un evento. Al editar o eliminar se emite notificación `event_update` (`MODO_INTERACCION = 'simple'`) a los asistentes inscritos; al eliminar se borran en transacción los registros hijos y se desvincula `TRAYECTOS.IDEVENTO = NULL`.
 4. **Asistencia (`POST` / `DELETE /api/eventos/{idEvento}/asistencia`):**
    - Inscripción única por `(IDEVENTO, IDCURSOSUSUARIOS)`.
