@@ -262,7 +262,7 @@ public sealed class TrayectosController(
         foreach (var notif in trayecto.Notificaciones)
         {
             notif.Idtrayecto = null;
-            notif.Estado = "info";
+            if (notif.Estado == "pendiente") notif.Estado = "info";
             notif.ModoInteraccion = "simple";
         }
 
@@ -418,7 +418,7 @@ public sealed class TrayectosController(
                 n.Idtrayecto == idTrayecto &&
                 n.IdcursosusuariosDestino == trayecto.Idconductor &&
                 n.IdcursosusuariosEmisor == user.IdCursosUsuarios &&
-                n.Tipo == "ride_request")
+                n.Tipo == "ride_request" && n.Estado == "pendiente")
             .ToListAsync(cancellationToken);
 
         foreach (var n in driverNotifs)
@@ -474,6 +474,18 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe la solicitud indicada en este trayecto.");
         }
 
+        if (body.IdNotificacion is int noticeId)
+        {
+            var current = await db.Notificaciones
+                .Where(n => n.Idtrayecto == idTrayecto && n.Tipo == "ride_request" &&
+                    n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                    n.IdcursosusuariosEmisor == solicitud.Idpasajero &&
+                    n.Estado == "pendiente" && n.ModoInteraccion == "interactiva")
+                .MaxAsync(n => (int?)n.Idnotificacion, cancellationToken);
+            if (current != noticeId || solicitud.Estado != "pendiente")
+                return ProblemResults.Conflict("Esta solicitud ya no está vigente.");
+        }
+
         var accept = body.Estado == SolicitudDecision.Aceptada;
         if (accept)
         {
@@ -496,12 +508,13 @@ public sealed class TrayectosController(
                 n.Idtrayecto == idTrayecto &&
                 n.IdcursosusuariosDestino == trayecto.Idconductor &&
                 n.IdcursosusuariosEmisor == solicitud.Idpasajero &&
-                n.Tipo == "ride_request")
+                n.Tipo == "ride_request" && n.Estado == "pendiente")
             .ToListAsync(cancellationToken);
 
         foreach (var n in driverNotifs)
         {
             n.Estado = nuevoEstado;
+            n.Leida = true;
             n.ModoInteraccion = "simple";
         }
 

@@ -111,7 +111,7 @@ namespace TajamarConnect.Api.Generated
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<EventoDto>>> Eventos_List([Microsoft.AspNetCore.Mvc.FromQuery] int? mes, [Microsoft.AspNetCore.Mvc.FromQuery] int? anio, [Microsoft.AspNetCore.Mvc.FromQuery] EventoTipo? tipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Crea un evento abierto o un hackathon e inscribe al creador
+        /// Crea un evento abierto o un hackathon sin inscribir al creador
         /// </summary>
         /// <returns>Evento creado correctamente</returns>
         [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos")]
@@ -218,6 +218,20 @@ namespace TajamarConnect.Api.Generated
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
 
+    public abstract class UbicacionesControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Busca hasta cinco lugares públicos por consulta explícita
+        /// </summary>
+        /// <param name="q">Texto sin espacios exteriores. No enviar datos personales.</param>
+        /// <returns>Coincidencias en WGS84 o lista vacía</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/ubicaciones")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<UbicacionDto>>> Ubicaciones_Search([Microsoft.AspNetCore.Mvc.FromQuery] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] string q, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
     public abstract class TrayectosControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
     {
         /// <summary>
@@ -275,6 +289,21 @@ namespace TajamarConnect.Api.Generated
         /// <returns>Solicitud actualizada</returns>
         [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<SolicitudTrayectoDto>> Trayectos_RespondSolicitud([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idSolicitud, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondSolicitudTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class BandejaControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Consulta avisos por identificador descendente y cuenta global de no leídos
+        /// </summary>
+        /// <param name="antesDe">Identificador exclusivo del último aviso mostrado</param>
+        /// <param name="limite">Tamaño de página, 20 si se omite</param>
+        /// <returns>Página de avisos, por defecto todas las categorías</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/notificaciones/bandeja")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<BandejaNotificacionesDto>> Bandeja_List([Microsoft.AspNetCore.Mvc.FromQuery] int? antesDe, [Microsoft.AspNetCore.Mvc.FromQuery] Filtro? filtro, [Microsoft.AspNetCore.Mvc.FromQuery] int? limite, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
     }
 
@@ -973,6 +1002,13 @@ namespace TajamarConnect.Api.Generated
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RespondInvitationRequestDto
     {
+        /// <summary>
+        /// Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("idNotificacion")]
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int? IdNotificacion { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("decision")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -1052,6 +1088,28 @@ namespace TajamarConnect.Api.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UbicacionDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("etiqueta")]
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(150, MinimumLength = 1)]
+        public string Etiqueta { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("latitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double Latitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("longitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double Longitud { get; set; } = default!;
+
+    }
+
+    /// <summary>
+    /// Los viajes históricos pueden carecer de coordenadas. Coordenadas WGS84 a seis decimales. Devolver cada par completo o nulo.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TrayectoDto
     {
 
@@ -1094,6 +1152,22 @@ namespace TajamarConnect.Api.Generated
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Destino { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("origenLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? OrigenLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origenLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? OrigenLongitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? DestinoLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? DestinoLongitud { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset FechaHora { get; set; } = default!;
@@ -1127,6 +1201,9 @@ namespace TajamarConnect.Api.Generated
 
     }
 
+    /// <summary>
+    /// Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateTrayectoRequestDto
     {
@@ -1143,6 +1220,22 @@ namespace TajamarConnect.Api.Generated
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string Destino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origenLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? OrigenLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origenLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? OrigenLongitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? DestinoLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? DestinoLongitud { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -1168,6 +1261,9 @@ namespace TajamarConnect.Api.Generated
 
     }
 
+    /// <summary>
+    /// Conservar pares omitidos si la etiqueta no cambia. Al modificar recorrido o evento exigir ambos puntos completos tras combinar los datos. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UpdateTrayectoRequestDto
     {
@@ -1184,6 +1280,22 @@ namespace TajamarConnect.Api.Generated
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string Destino { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origenLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? OrigenLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("origenLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? OrigenLongitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLatitud")]
+        [System.ComponentModel.DataAnnotations.Range(-90D, 90D)]
+        public double? DestinoLatitud { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("destinoLongitud")]
+        [System.ComponentModel.DataAnnotations.Range(-180D, 180D)]
+        public double? DestinoLongitud { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("fechaHora")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -1224,6 +1336,13 @@ namespace TajamarConnect.Api.Generated
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RespondSolicitudTrayectoRequestDto
     {
+        /// <summary>
+        /// Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("idNotificacion")]
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int? IdNotificacion { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("estado")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -1346,6 +1465,12 @@ namespace TajamarConnect.Api.Generated
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BandejaNotificacionesDto
     {
+        /// <summary>
+        /// Cursor exclusivo para otra página o nulo al terminar
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("siguienteAntesDe")]
+        public int? SiguienteAntesDe { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("totalNoLeidas")]
         public int TotalNoLeidas { get; set; } = default!;
@@ -1405,6 +1530,21 @@ namespace TajamarConnect.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("fechaRegistro")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset FechaRegistro { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum Filtro
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"todas")]
+        Todas = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"noLeidas")]
+        NoLeidas = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"pendientes")]
+        Pendientes = 2,
 
     }
 

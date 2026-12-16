@@ -298,6 +298,15 @@ public static class CampusDataMapper
         };
     }
 
+    // SQL Server mide nvarchar en unidades UTF-16. No partir pares sustitutos.
+    private static string Limit(string text, int length)
+    {
+        if (text.Length <= length) return text;
+        var end = length - 1;
+        if (char.IsHighSurrogate(text[end - 1])) end--;
+        return text[..end] + "…";
+    }
+
     public static void AddActividad(
         AppDbContext db,
         int idCursosUsuarios,
@@ -316,8 +325,8 @@ public static class CampusDataMapper
         {
             Idcursosusuarios = idCursosUsuarios,
             Categoria = categoria,
-            Titulo = titulo,
-            Detalle = detalle,
+            Titulo = Limit(titulo, 180),
+            Detalle = Limit(detalle, 350),
             EtiquetaEstado = etiquetaEstado,
             Tono = tono,
             FechaRegistro = DateTime.UtcNow
@@ -351,8 +360,8 @@ public static class CampusDataMapper
             Idevento = idEvento,
             Idequipo = idEquipo,
             Idtrayecto = idTrayecto,
-            Titulo = titulo,
-            Mensaje = mensaje,
+            Titulo = Limit(titulo, 150),
+            Mensaje = Limit(mensaje, 500),
             Estado = estado,
             Leida = false,
             FechaCreacion = DateTime.UtcNow

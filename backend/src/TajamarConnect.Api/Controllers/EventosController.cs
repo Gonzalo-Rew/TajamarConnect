@@ -273,7 +273,7 @@ public sealed class EventosController(
         {
             notif.Idevento = null;
             notif.Idequipo = null;
-            if (notif.Estado == "pendiente")
+            if (notif.Estado == "pendiente" && notif.Idtrayecto is null)
             {
                 notif.Estado = "info";
                 notif.ModoInteraccion = "simple";

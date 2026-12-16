@@ -323,7 +323,7 @@ public sealed class EquiposController(
         foreach (var notif in equipo.Notificaciones)
         {
             notif.Idequipo = null;
-            notif.Estado = "info";
+            if (notif.Estado == "pendiente") notif.Estado = "info";
             notif.ModoInteraccion = "simple";
             notif.Tipo = "info";
         }
@@ -509,6 +509,16 @@ public sealed class EquiposController(
         if (equipo is null)
         {
             return ProblemResults.NotFound("No existe el equipo solicitado.");
+        }
+
+        if (body.IdNotificacion is int noticeId)
+        {
+            var current = await db.Notificaciones
+                .Where(n => n.Idequipo == idEquipo && n.Idevento == idEvento &&
+                    n.IdcursosusuariosDestino == user.IdCursosUsuarios && n.Tipo == "team_invite" &&
+                    n.Estado == "pendiente" && n.ModoInteraccion == "interactiva")
+                .MaxAsync(n => (int?)n.Idnotificacion, cancellationToken);
+            if (current != noticeId) return ProblemResults.Conflict("Esta invitación ya no está vigente.");
         }
 
         var invitacion = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -773,12 +783,13 @@ public sealed class EquiposController(
             .Where(n =>
                 n.Idequipo == idEquipo &&
                 n.IdcursosusuariosDestino == idDestino &&
-                n.Tipo == "team_invite")
+                n.Tipo == "team_invite" && n.Estado == "pendiente")
             .ToListAsync(cancellationToken);
 
         foreach (var n in notifications)
         {
             n.Estado = newState;
+            if (newState is "aceptada" or "rechazada") n.Leida = true;
             n.ModoInteraccion = "simple";
         }
     }
