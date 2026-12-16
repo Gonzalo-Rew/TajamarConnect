@@ -68,7 +68,7 @@ public sealed class PerfilController(
             titulo: "Perfil de campus actualizado",
             detalle: "Se han actualizado las observaciones y/o el vehículo del perfil estudiantil.",
             etiquetaEstado: "Actualizado",
-            tono: "neutral");
+            tono: "info");
 
         await db.SaveChangesAsync(cancellationToken);
 
