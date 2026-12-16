@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
@@ -82,6 +82,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+  const hasInitializedSelectionRef = useRef(false);
   const [typeFilter, setTypeFilter] = useState<'all' | EventoTipoValue>('all');
   const [categoryFilter, setCategoryFilter] = useState<number | 'all'>('all');
 
@@ -129,7 +130,12 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
       setSelectedEventId(null);
       return;
     }
-    if (selectedEventId === null || !events.some((evento) => evento.idEvento === selectedEventId)) {
+    const isInitial = !hasInitializedSelectionRef.current;
+    const selectedStillExists =
+      selectedEventId !== null && events.some((evento) => evento.idEvento === selectedEventId);
+
+    if ((isInitial && selectedEventId === null) || (selectedEventId !== null && !selectedStillExists)) {
+      hasInitializedSelectionRef.current = true;
       const first = events[0];
       if (first) {
         setSelectedEventId(first.idEvento);
@@ -137,6 +143,8 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
         setViewYear(Number(getDateKey(first.fechaHora).slice(0, 4)) || today.getFullYear());
         setViewMonth((Number(getDateKey(first.fechaHora).slice(5, 7)) || 1) - 1);
       }
+    } else if (isInitial) {
+      hasInitializedSelectionRef.current = true;
     }
   }, [events, selectedEventId, today]);
 
