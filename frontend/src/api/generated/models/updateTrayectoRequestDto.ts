@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * Conservar pares omitidos si la etiqueta no cambia. Al modificar recorrido o evento exigir ambos puntos completos tras combinar los datos. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
+ */
 export interface UpdateTrayectoRequestDto {
   /** @nullable */
   idEvento?: number | null;
@@ -13,6 +16,30 @@ export interface UpdateTrayectoRequestDto {
   origen: string;
   /** @maxLength 150 */
   destino: string;
+  /**
+   * @minimum -90
+   * @maximum 90
+   * @nullable
+   */
+  origenLatitud?: number | null;
+  /**
+   * @minimum -180
+   * @maximum 180
+   * @nullable
+   */
+  origenLongitud?: number | null;
+  /**
+   * @minimum -90
+   * @maximum 90
+   * @nullable
+   */
+  destinoLatitud?: number | null;
+  /**
+   * @minimum -180
+   * @maximum 180
+   * @nullable
+   */
+  destinoLongitud?: number | null;
   fechaHora: string;
   tieneVuelta: boolean;
   /** @nullable */

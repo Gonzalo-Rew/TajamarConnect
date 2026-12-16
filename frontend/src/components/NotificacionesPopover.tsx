@@ -1,225 +1,231 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, X } from 'lucide-react';
 import {
-  notificacionesDelete,
-  notificacionesList,
-  notificacionesMarkAllRead,
-  notificacionesMarkRead,
-} from "../api/generated/api";
-import type { NotificacionDto } from "../api/generated/models";
-import { getErrorMessage } from "../lib/api-errors";
-import type { MainTab } from "../types/ui";
-import { NotificacionCard } from "./NotificacionCard";
-import { X } from "lucide-react";
+  bandejaList, equiposRespondInvitation, notificacionesDelete, notificacionesMarkAllRead,
+  notificacionesMarkRead, trayectosGetById, trayectosRespondSolicitud,
+} from '../api/generated/api';
+import type { BandejaListFiltro, NotificacionDto } from '../api/generated/models';
+import { getErrorMessage } from '../lib/api-errors';
+import type { MainTab } from '../types/ui';
+import { NotificacionCard } from './NotificacionCard';
 
 interface NotificacionesPopoverProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigate: (tab: MainTab) => void;
+  onNavigate: (tab: MainTab, item?: NotificacionDto) => void;
   onUnreadCountChange: (count: number) => void;
+  onResponded: (tab: MainTab) => void;
 }
 
-function getNotificationDestination(
-  notification: NotificacionDto,
-): MainTab | null {
-  switch (notification.tipo) {
-    case "team_invite":
-    case "team_update":
-    case "event_update":
-      return notification.idEvento != null || notification.idEquipo != null
-        ? "eventos"
-        : null;
-    case "ride_request":
-    case "ride_update":
-      return notification.idTrayecto != null ? "viajes" : null;
-    case "info":
-      return null;
+const filters: Record<BandejaListFiltro, string> = {
+  todas: 'Todas', noLeidas: 'Sin leer', pendientes: 'Pendientes',
+};
+const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' });
+
+function destination(item: NotificacionDto): MainTab | null {
+  if (item.tipo === 'ride_request' || item.tipo === 'ride_update') {
+    return item.idTrayecto ? 'viajes' : null;
+  }
+  return item.tipo !== 'info' && item.idEvento ? 'eventos' : null;
+}
+
+async function respond(item: NotificacionDto, accept: boolean) {
+  const { idEvento, idEquipo, idTrayecto, idNotificacion } = item;
+  if (item.tipo === 'team_invite' && idEvento && idEquipo) {
+    const result = await equiposRespondInvitation(idEvento, idEquipo, {
+      idNotificacion, decision: accept ? 'accepted' : 'declined',
+    });
+    if (result.status !== 200) throw new Error(result.data.detail ?? 'No se pudo responder a la invitación.');
+  } else if (item.tipo === 'ride_request' && idTrayecto) {
+    const ride = await trayectosGetById(idTrayecto);
+    if (ride.status !== 200) throw new Error('El viaje ya no está disponible.');
+    const request = ride.data.solicitudes.find(s =>
+      s.idPasajero === item.idCursosUsuariosEmisor && s.estado === 'pendiente');
+    if (!request) throw new Error('La solicitud ya no está pendiente.');
+    const result = await trayectosRespondSolicitud(idTrayecto, request.idSolicitud, {
+      idNotificacion, estado: accept ? 'aceptada' : 'rechazada',
+    });
+    if (result.status !== 200) throw new Error(result.data.detail ?? 'No se pudo responder a la solicitud.');
+  } else {
+    throw new Error('Este aviso ya no está disponible.');
   }
 }
 
 export function NotificacionesPopover({
-  isOpen,
-  onClose,
-  onNavigate,
-  onUnreadCountChange,
+  isOpen, onClose, onNavigate, onUnreadCountChange, onResponded,
 }: NotificacionesPopoverProps) {
-  const [notifications, setNotifications] = useState<NotificacionDto[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isMutating, setIsMutating] = useState(false);
-  const [loadError, setLoadError] = useState("");
-  const [actionError, setActionError] = useState("");
+  const [items, setItems] = useState<NotificacionDto[]>([]);
+  const [total, setTotal] = useState(0);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [filter, setFilter] = useState<BandejaListFiltro>('todas');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const sequence = useRef(0);
+  const mutating = useRef(false);
+  const pages = useRef(1);
 
-  const loadNotifications = useCallback(async (): Promise<void> => {
-    setIsLoading(true);
-    setLoadError("");
-
+  const load = useCallback(async (more = false) => {
+    const token = ++sequence.current;
+    setLoading(true);
     try {
-      const response = await notificacionesList();
-      if (response.status !== 200) {
-        throw new Error(
-          response.data.detail ??
-            response.data.title ??
-            "No se pudieron cargar las notificaciones.",
-        );
+      let before = more ? cursor ?? undefined : undefined;
+      const rows: NotificacionDto[] = [];
+      const count = more ? 1 : pages.current;
+      let unread = 0;
+      for (let i = 0; i < count; i++) {
+        const result = await bandejaList({ filtro: filter, limite: isOpen ? 20 : 1, antesDe: before });
+        if (sequence.current !== token) return;
+        if (result.status !== 200) throw new Error('No se pudo cargar la bandeja.');
+        rows.push(...result.data.items);
+        unread = result.data.totalNoLeidas;
+        before = result.data.siguienteAntesDe ?? undefined;
+        if (!before) break;
       }
-
-      setNotifications(response.data.items);
-      setUnreadCount(response.data.totalNoLeidas);
-      onUnreadCountChange(response.data.totalNoLeidas);
-    } catch (error) {
-      setLoadError(
-        getErrorMessage(error, "No se pudieron cargar las notificaciones."),
-      );
+      if (!isOpen) {
+        setTotal(unread);
+        onUnreadCountChange(unread);
+        return;
+      }
+      if (more) pages.current++;
+      setItems(previous => more ? [...previous, ...rows] : rows);
+      setCursor(before ?? null);
+      setTotal(unread);
+      onUnreadCountChange(unread);
+      setError('');
+    } catch (reason) {
+      if (token === sequence.current) setError(getErrorMessage(reason, 'No se pudo cargar la bandeja.'));
     } finally {
-      setIsLoading(false);
+      if (token === sequence.current) setLoading(false);
     }
-  }, [onUnreadCountChange]);
+  }, [cursor, filter, isOpen, onUnreadCountChange]);
 
+  const refresh = useRef(load);
+  useEffect(() => { refresh.current = load; }, [load]);
   useEffect(() => {
-    void loadNotifications();
-  }, [loadNotifications]);
-
-  // Keep the badge current when the user opens the panel again.
-  useEffect(() => {
-    if (isOpen) {
-      void loadNotifications();
+    if (!isOpen) {
+      pages.current = 1;
+      setMessage('');
+      setCursor(null);
+      setItems([]);
     }
-  }, [isOpen, loadNotifications]);
+    if (!mutating.current) void refresh.current();
+    const update = () => {
+      if (!document.hidden && !mutating.current) void refresh.current();
+    };
+    // Avoid repeatedly fetching the entire archive while browsing older pages.
+    const timer = window.setInterval(() => {
+      if (pages.current === 1) update();
+      else if (!document.hidden && !mutating.current) {
+        const token = sequence.current;
+        void bandejaList({ limite: 1 }).then(result => {
+          if (token !== sequence.current || result.status !== 200) return;
+          setTotal(result.data.totalNoLeidas);
+          onUnreadCountChange(result.data.totalNoLeidas);
+        }).catch(() => {
+          if (token === sequence.current) setError('No se pudo actualizar el contador.');
+        });
+      }
+    }, 30000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      sequence.current++;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [isOpen, filter, onUnreadCountChange]);
 
-  const performAction = async (
-    action: () => Promise<void>,
-    fallbackMessage: string,
-  ): Promise<void> => {
-    if (isMutating) return;
-
-    setIsMutating(true);
-    setActionError("");
+  async function mutate(action: () => Promise<void>, success: string) {
+    if (mutating.current) return;
+    mutating.current = true;
+    sequence.current++;
+    setBusy(true);
+    setMessage('');
     try {
       await action();
-      await loadNotifications();
-    } catch (error) {
-      setActionError(getErrorMessage(error, fallbackMessage));
+      setMessage(success);
+    } catch (reason) {
+      setMessage(getErrorMessage(reason, 'No se pudo completar la acción.'));
     } finally {
-      setIsMutating(false);
+      mutating.current = false;
+      setBusy(false);
+      await refresh.current();
     }
-  };
+  }
 
-  const handleMarkRead = (idNotificacion: number): Promise<void> =>
-    performAction(async () => {
-      const response = await notificacionesMarkRead(idNotificacion);
-      if (response.status !== 200) {
-        throw new Error("No se pudo marcar la notificación como leída.");
-      }
-    }, "No se pudo marcar la notificación como leída.");
-
-  const handleMarkAllRead = (): Promise<void> =>
-    performAction(async () => {
-      const response = await notificacionesMarkAllRead();
-      if (response.status !== 200) {
-        throw new Error("No se pudieron marcar todas como leídas.");
-      }
-    }, "No se pudieron marcar todas como leídas.");
-
-  const handleDelete = (idNotificacion: number): Promise<void> =>
-    performAction(async () => {
-      const response = await notificacionesDelete(idNotificacion);
-      if (response.status !== 204) {
-        throw new Error("No se pudo eliminar la notificación.");
-      }
-    }, "No se pudo eliminar la notificación.");
-
-  const handleNavigate = (tab: MainTab): void => {
-    onClose();
-    onNavigate(tab);
-  };
+  async function read(id: number) {
+    const result = await notificacionesMarkRead(id);
+    if (result.status !== 200) throw new Error('No se pudo marcar el aviso como leído.');
+  }
 
   return (
-    <section
-      id="notifications-popover"
-      aria-label="Notificaciones"
-      hidden={!isOpen}
-      className={`absolute right-0 z-50 mt-2 max-h-[70vh] w-80 flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0B1120] shadow-xl sm:w-96 ${
-        isOpen ? "flex" : "hidden"
-      }`}
-    >
-      <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <div>
-          <h2 className="font-semibold text-slate-100">Notificaciones</h2>
-          <p className="text-xs text-slate-400">
-            {unreadCount === 0
-              ? "No tienes notificaciones pendientes"
-              : `${unreadCount} sin leer`}
-          </p>
+    <section id="notifications-popover" aria-label="Notificaciones" hidden={!isOpen}
+      className={`fixed inset-x-3 top-16 z-[60] max-h-[75dvh] flex-col overflow-hidden rounded-xl border border-slate-700 bg-[#0B1120] shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-96 ${isOpen ? 'flex' : 'hidden'}`}>
+      <header className="space-y-3 border-b border-slate-800 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-semibold text-slate-100">
+            <Bell className="h-4 w-4 text-indigo-300" /> Notificaciones
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar notificaciones" className="p-1 text-slate-300"><X size={18}/></button>
         </div>
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={() => void handleMarkAllRead()}
-              disabled={isMutating}
-              className="text-xs text-indigo-300 transition-colors hover:text-indigo-200 disabled:opacity-50"
-            >
-              Marcar todas como leídas
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-slate-300">{total} sin leer</span>
+          {total > 0 && <button type="button" className="text-indigo-300" disabled={busy}
+            onClick={() => void mutate(async () => {
+              if ((await notificacionesMarkAllRead()).status !== 200) throw new Error('No se pudo marcar la bandeja.');
+            }, 'Todos los avisos se han marcado como leídos.')}>Marcar todas como leídas</button>}
+        </div>
+        <div className="flex rounded-lg bg-slate-900 p-1">
+          {(Object.keys(filters) as BandejaListFiltro[]).map(key => (
+            <button type="button" key={key} aria-pressed={filter === key} disabled={busy}
+              onClick={() => {
+                if (key === filter) return;
+                pages.current = 1;
+                setItems([]);
+                setCursor(null);
+                setMessage('');
+                setFilter(key);
+              }}
+              className={`flex-1 rounded-md py-2 text-xs ${key === filter ? 'bg-indigo-600 text-white' : 'text-slate-300'}`}>
+              {filters[key]}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar notificaciones"
-            className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          ))}
         </div>
       </header>
-
-      {loadError && (
-        <div role="alert" className="m-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">
-          <p>{loadError}</p>
-          <button
-            type="button"
-            onClick={() => void loadNotifications()}
-            className="mt-2 text-xs underline underline-offset-2"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {actionError && (
-        <p role="alert" className="mx-4 mt-3 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">
-          {actionError}
-        </p>
-      )}
-
-      {isLoading && (
-        <p role="status" className="px-4 py-6 text-center text-sm text-slate-400">
-          Cargando notificaciones...
-        </p>
-      )}
-
-      {!isLoading && !loadError && notifications.length === 0 && (
-        <p className="px-4 py-8 text-center text-sm text-slate-400">
-          Aquí aparecerán tus notificaciones.
-        </p>
-      )}
-
-      {notifications.length > 0 && (
-        <ul className="space-y-2 overflow-y-auto p-3">
-          {notifications.map((notification) => (
-            <li key={notification.idNotificacion}>
-              <NotificacionCard
-                notification={notification}
-                destination={getNotificationDestination(notification)}
-                isMutating={isMutating}
-                onDelete={handleDelete}
-                onMarkRead={handleMarkRead}
-                onNavigate={handleNavigate}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {message && <p role="status" className="px-4 pt-3 text-xs text-indigo-200">{message}</p>}
+      {error && <div role="alert" className="p-3 text-sm text-rose-300">{error} <button type="button" className="underline" onClick={() => void load()}>Reintentar</button></div>}
+      <div className="min-h-0 overflow-y-auto overscroll-contain p-3" aria-busy={loading}>
+        {items.length === 0 && !error && <p className="py-6 text-center text-sm text-slate-400">
+          {loading ? 'Cargando notificaciones…' : filter === 'todas' ? 'Todavía no tienes notificaciones.' : 'No hay avisos en este filtro.'}
+        </p>}
+        {items.map((item, index) => {
+          const previous = items[index - 1];
+          const date = day.format(new Date(item.fechaCreacion));
+          return <div key={item.idNotificacion} className="mb-2">
+            {(!previous || date !== day.format(new Date(previous.fechaCreacion))) &&
+              <h3 className="px-1 py-2 text-xs font-medium text-slate-400">{date}</h3>}
+            <NotificacionCard notification={item} destination={destination(item)} isMutating={busy}
+              onDelete={id => mutate(async () => {
+                if ((await notificacionesDelete(id)).status !== 204) throw new Error('No se pudo eliminar el aviso.');
+              }, 'Aviso eliminado.')}
+              onMarkRead={id => mutate(() => read(id), 'Marcada como leída.')}
+              onRespond={accept => mutate(async () => {
+                await respond(item, accept);
+                const tab = destination(item);
+                if (tab) onResponded(tab);
+              }, accept ? 'Respuesta enviada. Has aceptado.' : 'Respuesta enviada. Has rechazado.')}
+              onNavigate={tab => void mutate(async () => {
+                if (!item.leida) await read(item.idNotificacion);
+                onNavigate(tab, item);
+                onClose();
+              }, '')}
+            />
+          </div>;
+        })}
+        {cursor && <button type="button" className="w-full py-3 text-sm text-indigo-300" disabled={busy || loading}
+          onClick={() => void load(true)}>Cargar más</button>}
+      </div>
     </section>
   );
 }

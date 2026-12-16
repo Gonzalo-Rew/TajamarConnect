@@ -257,7 +257,7 @@ export function EquiposHackathon({
             );
 
             return (
-              <div key={equipo.idEquipo} className="p-3.5 rounded-lg bg-[#0B1120] border border-slate-800 space-y-2.5">
+              <div key={equipo.idEquipo} id={'team-' + equipo.idEquipo} tabIndex={-1} className="scroll-mt-24 focus:ring-2 focus:ring-indigo-400 p-3.5 rounded-lg bg-[#0B1120] border border-slate-800 space-y-2.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-100 flex items-center gap-1.5 truncate">

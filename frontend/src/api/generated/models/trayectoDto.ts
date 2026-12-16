@@ -7,6 +7,9 @@
  */
 import type { SolicitudTrayectoDto } from './solicitudTrayectoDto';
 
+/**
+ * Los viajes históricos pueden carecer de coordenadas. Coordenadas WGS84 a seis decimales. Devolver cada par completo o nulo.
+ */
 export interface TrayectoDto {
   idTrayecto: number;
   idConductor: number;
@@ -27,6 +30,30 @@ export interface TrayectoDto {
   tituloEvento?: string | null;
   origen: string;
   destino: string;
+  /**
+   * @minimum -90
+   * @maximum 90
+   * @nullable
+   */
+  origenLatitud?: number | null;
+  /**
+   * @minimum -180
+   * @maximum 180
+   * @nullable
+   */
+  origenLongitud?: number | null;
+  /**
+   * @minimum -90
+   * @maximum 90
+   * @nullable
+   */
+  destinoLatitud?: number | null;
+  /**
+   * @minimum -180
+   * @maximum 180
+   * @nullable
+   */
+  destinoLongitud?: number | null;
   fechaHora: string;
   tieneVuelta: boolean;
   /** @nullable */
