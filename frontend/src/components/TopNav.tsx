@@ -33,6 +33,7 @@ export function TopNav({
 }: TopNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const roleLabel = getRoleLabel(user.role);
@@ -100,21 +101,39 @@ export function TopNav({
           <div className="relative" ref={notifRef}>
             <button
               type="button"
-              onClick={() => setNotifOpen(!notifOpen)}
+              onClick={() => setNotifOpen((open) => !open)}
               aria-expanded={notifOpen}
+              aria-controls="notifications-popover"
+              aria-label={
+                unreadCount > 0
+                  ? `Notificaciones, ${unreadCount} sin leer`
+                  : "Notificaciones"
+              }
               className={`relative flex items-center gap-1.5 py-2 px-2.5 rounded-lg border
  transition-colors cursor-pointer ${
    notifOpen ? "bg-[#111827] border-slate-700" : "bg-[#111827] border-slate-800"
  }`}
             >
               <Bell
+                aria-hidden="true"
                 className={`w-4 h-4 ${notifOpen ? "text-indigo-400" : "text-slate-400"}`}
               />
+              {unreadCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white"
+                >
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </button>
 
-            {notifOpen && (
-              <NotificacionesPopover onClose={() => setNotifOpen(false)} />
-            )}
+            <NotificacionesPopover
+              isOpen={notifOpen}
+              onClose={() => setNotifOpen(false)}
+              onNavigate={onSelectTab}
+              onUnreadCountChange={setUnreadCount}
+            />
           </div>
 
           <div className="relative" ref={menuRef}>
