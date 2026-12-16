@@ -116,14 +116,6 @@ public sealed class EventosController(
             }
         }
 
-        // Inscribir automáticamente al organizador en EVENTO_ASISTENTES
-        db.EventoAsistentes.Add(new EventoAsistente
-        {
-            Idevento = evento.Idevento,
-            Idcursosusuarios = user.IdCursosUsuarios,
-            FechaInscripcion = DateTime.UtcNow
-        });
-
         CampusDataMapper.AddActividad(
             db,
             user.IdCursosUsuarios,
