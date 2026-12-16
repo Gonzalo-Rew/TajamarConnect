@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, GraduationCap, LogOut } from "lucide-react";
-import type { AuthenticatedUserDto } from "../api/generated/models";
-import type { MainTab } from "../types/ui";
-import { Avatar } from "./Avatar";
-import { NotificacionesPopover } from "./NotificacionesPopover";
+import { useEffect, useRef, useState } from 'react';
+import { Bell, ChevronDown, GraduationCap, LogOut, UserRound } from 'lucide-react';
+import type { AuthenticatedUserDto } from '../api/generated/models';
+import type { MainTab } from '../types/ui';
+import { Avatar } from './Avatar';
 
 interface TopNavProps {
   activeTab: MainTab;
@@ -13,10 +12,9 @@ interface TopNavProps {
 }
 
 const NAV_ITEMS: { id: MainTab; label: string }[] = [
-  { id: "eventos", label: "Eventos" },
-  { id: "viajes", label: "Viajes" },
-  { id: "perfil", label: "Perfil" },
-  { id: "actividad", label: "Actividad" },
+  { id: 'eventos', label: 'Eventos' },
+  { id: 'viajes', label: 'Viajes' },
+  { id: 'actividad', label: 'Actividad' },
 ];
 
 function getRoleLabel(role: string): string | null {
@@ -181,7 +179,22 @@ export function TopNav({
                   )}
                 </div>
 
-                <div className="px-2 pt-1">
+                <div className="px-2 pt-1 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSelectTab('perfil');
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-xs rounded-lg transition-colors cursor-pointer ${
+                      activeTab === 'perfil'
+                        ? 'bg-indigo-500/15 text-indigo-200 font-medium'
+                        : 'text-slate-200 hover:bg-slate-800/80'
+                    }`}
+                  >
+                    <UserRound className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Mi perfil</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

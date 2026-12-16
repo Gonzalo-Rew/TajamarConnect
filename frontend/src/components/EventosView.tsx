@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
@@ -82,6 +82,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+  const hasInitializedSelectionRef = useRef(false);
   const [typeFilter, setTypeFilter] = useState<'all' | EventoTipoValue>('all');
   const [categoryFilter, setCategoryFilter] = useState<number | 'all'>('all');
 
@@ -129,7 +130,12 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
       setSelectedEventId(null);
       return;
     }
-    if (selectedEventId === null || !events.some((evento) => evento.idEvento === selectedEventId)) {
+    const isInitial = !hasInitializedSelectionRef.current;
+    const selectedStillExists =
+      selectedEventId !== null && events.some((evento) => evento.idEvento === selectedEventId);
+
+    if ((isInitial && selectedEventId === null) || (selectedEventId !== null && !selectedStillExists)) {
+      hasInitializedSelectionRef.current = true;
       const first = events[0];
       if (first) {
         setSelectedEventId(first.idEvento);
@@ -137,6 +143,8 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
         setViewYear(Number(getDateKey(first.fechaHora).slice(0, 4)) || today.getFullYear());
         setViewMonth((Number(getDateKey(first.fechaHora).slice(5, 7)) || 1) - 1);
       }
+    } else if (isInitial) {
+      hasInitializedSelectionRef.current = true;
     }
   }, [events, selectedEventId, today]);
 
@@ -360,13 +368,6 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigateToRides(selectedEventId ?? undefined)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-slate-300 bg-[#111827] border border-slate-800 hover:border-slate-700 rounded-lg cursor-pointer"
-          >
-            Ir a Viajes <ArrowRight className="w-3.5 h-3.5" />
-          </button>
           <button
             type="button"
             onClick={() => openCreateForm(selectedDate)}
@@ -731,7 +732,16 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
             </div>
           )}
 
-          {activeEvent ? (
+          {selectedDayEvents.length === 0 ? (
+            <div className="py-8 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-300">
+                No hay eventos para esta fecha
+              </p>
+              <p className="text-xs text-slate-500">
+                Selecciona otro día en el calendario o crea un nuevo evento aquí.
+              </p>
+            </div>
+          ) : activeEvent ? (
             <div className="space-y-5">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
