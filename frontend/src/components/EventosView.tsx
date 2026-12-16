@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   categoriasList,
@@ -89,6 +90,8 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventoDetalleDto | null>(null);
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
+  const [teamPromptEvent, setTeamPromptEvent] = useState<EventoDetalleDto | null>(null);
+  const [teamCreateNonce, setTeamCreateNonce] = useState(0);
 
   const me = user?.idCursosUsuarios ?? -1;
 
@@ -244,7 +247,12 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
       if (response.status !== 201) {
         throw new Error(response.data.detail ?? response.data.title ?? 'No se pudo crear.');
       }
-      setSelectedEventId(null);
+      const created = response.data;
+      setSelectedEventId(created.idEvento);
+      setSelectedDate(getDateKey(created.fechaHora));
+      if (created.tipo === EventoTipo.hackathon) {
+        setTeamPromptEvent(created);
+      }
     }
     setEditingEvent(null);
     await loadData();
@@ -269,6 +277,9 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const toggleAttendance = async (evento: EventoDto | EventoDetalleDto): Promise<void> => {
     setActionError('');
     const attending = evento.asistentes.some((asistente) => asistente.idCursosUsuarios === me);
+    if (attending && !window.confirm('¿Quieres cancelar tu asistencia a este evento?')) {
+      return;
+    }
     try {
       if (attending) {
         const response = await eventosCancelAttendance(evento.idEvento);
@@ -664,24 +675,21 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                               </button>
                             </>
                           )}
-                          <button
-                            type="button"
-                            disabled={
-                              attending &&
-                              evento.tipo === EventoTipo.hackathon &&
-                              evento.equipos.some((equipo) => equipo.idOwner === me)
-                            }
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedEventId(evento.idEvento);
-                              void toggleAttendance(evento);
-                            }}
-                            className={`px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
-                              attending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
-                            }`}
-                          >
-                            {attending ? 'Apuntado' : 'Apuntarme'}
-                          </button>
+                          {evento.tipo !== EventoTipo.hackathon && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedEventId(evento.idEvento);
+                                void toggleAttendance(evento);
+                              }}
+                              className={`px-3 py-1.5 text-xs rounded-md cursor-pointer ${
+                                attending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
+                              }`}
+                            >
+                              {attending ? 'Cancelar asistencia' : 'Apuntarme'}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -809,22 +817,29 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     </button>
                   </>
                 )}
-                <button
-                  type="button"
-                  disabled={attendanceBlocked}
-                  onClick={() => void toggleAttendance(activeEvent)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
-                    isAttending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
-                  }`}
-                  title={
-                    attendanceBlocked
-                      ? 'Eres owner de un equipo: transfiere el liderazgo o elimina el equipo antes de salir.'
-                      : undefined
-                  }
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  {isAttending ? 'Apuntado' : 'Apuntarme'}
-                </button>
+                {activeEvent.tipo !== EventoTipo.hackathon && (
+                  <button
+                    type="button"
+                    disabled={attendanceBlocked}
+                    onClick={() => void toggleAttendance(activeEvent)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
+                      isAttending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
+                    }`}
+                    title={
+                      attendanceBlocked
+                        ? 'Eres owner de un equipo: transfiere el liderazgo o elimina el equipo antes de salir.'
+                        : undefined
+                    }
+                  >
+                    {!isAttending && <Check className="w-3.5 h-3.5" />}
+                    {isAttending ? 'Cancelar mi asistencia' : 'Apuntarme al evento'}
+                  </button>
+                )}
+                {activeEvent.tipo === EventoTipo.hackathon && (
+                  <span className="text-[11px] text-indigo-300">
+                    En los hackathons te apuntas creando o uniéndote a un equipo.
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => onNavigateToRides(activeEvent.idEvento)}
@@ -883,6 +898,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     evento={activeEvent}
                     currentUser={user}
                     usuarios={users}
+                    createRequestNonce={teamCreateNonce}
                     onChanged={async () => {
                       await loadData();
                       setDetailRefreshKey((key) => key + 1);
@@ -911,6 +927,70 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
           }}
           onSubmit={saveEvent}
         />
+      )}
+
+      {teamPromptEvent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="team-prompt-title"
+          className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 id="team-prompt-title" className="font-display text-lg font-semibold text-slate-50">
+                Hackathon publicado
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTeamPromptEvent(null)}
+                aria-label="Cerrar aviso"
+                className="p-1.5 text-slate-400 hover:text-slate-100 rounded-md hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-slate-100">
+                  ¿Quieres crear tu grupo de hackathon ahora?
+                </p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Acabas de crear <span className="text-slate-200 font-medium">{teamPromptEvent.titulo}</span>.
+                  Puedes abrir un equipo como owner ahora e invitar participantes, o formarlo más
+                  tarde desde el panel del evento.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#0B1120] border border-slate-800 text-xs text-slate-300 font-mono-tabular">
+                {formatDateKey(getDateKey(teamPromptEvent.fechaHora))} · {toTimeInput(teamPromptEvent.fechaHora)} ·{' '}
+                {teamPromptEvent.ubicacion}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setTeamPromptEvent(null)}
+                  className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-slate-100 cursor-pointer"
+                >
+                  Más tarde
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTeamPromptEvent(null);
+                    setTeamCreateNonce((nonce) => nonce + 1);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  Crear equipo ahora
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
