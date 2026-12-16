@@ -193,5 +193,5 @@ Este documento es el registro vivo de entidades persistentes, tablas y convencio
 | `TITULO` | `Titulo` | `nvarchar(180)` | No | Resumen de la acción |
 | `DETALLE` | `Detalle` | `nvarchar(350)` | No | Detalle contextual |
 | `ETIQUETA_ESTADO` | `EtiquetaEstado` | `nvarchar(50)` | No | Etiqueta visible en la línea de tiempo |
-| `TONO` | `Tono` | `varchar(20)` | No | Tono visual (`info`, `success`, `warning`, `danger`, etc.) |
+| `TONO` | `Tono` | `varchar(20)` | No | Tono visual; valores permitidos por `historial_tono_check`: `'info'`, `'success'`, `'warning'`, `'danger'` o `'neutral'` |
 | `FECHA_REGISTRO` | `FechaRegistro` | `datetime` | No | Default `(getdate())` |
