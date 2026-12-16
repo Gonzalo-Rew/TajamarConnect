@@ -19,6 +19,24 @@ interface EventoFormModalProps {
   onSubmit: (payload: CreateEventoRequestDto) => Promise<void>;
 }
 
+const CATEGORY_SWATCH: Record<string, string> = {
+  indigo: 'bg-indigo-400',
+  emerald: 'bg-emerald-400',
+  amber: 'bg-amber-400',
+  rose: 'bg-rose-400',
+  sky: 'bg-sky-400',
+  violet: 'bg-violet-400',
+  cyan: 'bg-cyan-400',
+};
+
+function getTodayDateString(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function EventoFormModal({
   categories,
   initialEvent,
@@ -63,6 +81,12 @@ export function EventoFormModal({
 
     if (!titulo.trim() || !descripcion.trim() || !ubicacion.trim()) {
       setErrorMessage('Completa título, descripción y ubicación.');
+      return;
+    }
+
+    const todayStr = getTodayDateString();
+    if (!initialEvent && fecha < todayStr) {
+      setErrorMessage('No se pueden crear eventos en fechas pasadas.');
       return;
     }
 
@@ -186,6 +210,7 @@ export function EventoFormModal({
               <input
                 id="evento-fecha"
                 type="date"
+                min={!initialEvent ? getTodayDateString() : undefined}
                 value={fecha}
                 onChange={(event) => setFecha(event.target.value)}
                 className="w-full bg-[#0B1120] border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
@@ -212,6 +237,7 @@ export function EventoFormModal({
               <input
                 id="evento-fecha-fin"
                 type="date"
+                min={!initialEvent ? (fecha || getTodayDateString()) : undefined}
                 value={fechaFin}
                 onChange={(event) => setFechaFin(event.target.value)}
                 className="w-full bg-[#0B1120] border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
@@ -267,12 +293,17 @@ export function EventoFormModal({
                       key={categoria.idCategoria}
                       type="button"
                       onClick={() => toggleCategory(categoria.idCategoria)}
-                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                         categoriaIds.includes(categoria.idCategoria)
                           ? 'bg-indigo-500/20 border-indigo-500 text-indigo-100'
                           : 'bg-[#0B1120] border-slate-800 text-slate-400 hover:text-slate-200'
                       }`}
                     >
+                      <span
+                        className={`w-2 h-2 rounded-[2px] ${
+                          CATEGORY_SWATCH[categoria.colorClave] ?? 'bg-slate-400'
+                        }`}
+                      />
                       {categoria.nombre}
                     </button>
                   ))}
