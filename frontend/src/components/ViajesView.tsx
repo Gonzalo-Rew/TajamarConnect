@@ -1153,12 +1153,16 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     setEventId(nextEventId);
                     setRepeat(initialRule);
                     setFormError('');
-                    const selectedEvt = nextEventId ? eventMap.get(nextEventId) : undefined;
-                    if (selectedEvt?.ubicacion) {
-                      setStops(([currentStart]) => [
-                        currentStart,
-                        { label: selectedEvt.ubicacion, point: undefined },
-                      ]);
+                    if (!nextEventId) {
+                      setStops(([currentStart]) => [currentStart, TAJAMAR]);
+                    } else {
+                      const selectedEvt = eventMap.get(nextEventId);
+                      if (selectedEvt?.ubicacion) {
+                        setStops(([currentStart]) => [
+                          currentStart,
+                          { label: selectedEvt.ubicacion, point: undefined },
+                        ]);
+                      }
                     }
                   }}
                   className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
