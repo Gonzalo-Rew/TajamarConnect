@@ -8,7 +8,7 @@ using TajamarConnect.Api.Services;
 namespace TajamarConnect.Api.Controllers;
 
 [ApiController]
-public sealed class EquiposController(
+public sealed partial class EquiposController(
     AppDbContext db,
     CampusAuthService authService) : EquiposControllerBase
 {
@@ -173,7 +173,7 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el responsable del equipo puede editarlo.");
         }
@@ -240,6 +240,10 @@ public sealed class EquiposController(
             {
                 return ProblemResults.Conflict("El total de miembros confirmados e invitaciones supera el aforo máximo del equipo.");
             }
+
+            if (await PendingRequests(idEvento).AnyAsync(n => n.Idequipo == idEquipo &&
+                n.IdcursosusuariosEmisor.HasValue && newInvites.Contains(n.IdcursosusuariosEmisor.Value), cancellationToken))
+                return ProblemResults.Conflict("Resuelve la solicitud de acceso antes de invitar a esa persona.");
 
             foreach (var invitedId in newInvites)
             {
@@ -311,7 +315,7 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el responsable del equipo puede eliminarlo.");
         }
@@ -343,7 +347,7 @@ public sealed class EquiposController(
                 modoInteraccion: "simple",
                 tipo: "team_update",
                 titulo: "Equipo eliminado",
-                mensaje: $"El equipo «{nombreEquipo}» ha sido eliminado por su owner.",
+                mensaje: $"El equipo «{nombreEquipo}» ha sido eliminado.",
                 estado: "info",
                 idEvento: idEvento);
         }
@@ -644,7 +648,7 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el responsable del equipo puede retirar invitaciones.");
         }
@@ -685,7 +689,7 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el responsable actual del equipo puede transferir el liderazgo.");
         }
@@ -699,6 +703,11 @@ public sealed class EquiposController(
         }
 
         equipo.Idowner = body.NuevoOwnerIdCursosUsuarios;
+        foreach (var request in await PendingRequests(idEvento).Where(n => n.Idequipo == idEquipo).ToListAsync(cancellationToken))
+        {
+            request.IdcursosusuariosDestino = equipo.Idowner;
+            request.Leida = false;
+        }
 
         CampusDataMapper.AddNotificacion(
             db,
@@ -760,6 +769,13 @@ public sealed class EquiposController(
         int? exceptEquipoId,
         CancellationToken cancellationToken)
     {
+        foreach (var request in await PendingRequests(idEvento)
+            .Where(n => n.IdcursosusuariosEmisor == idCursosUsuarios).ToListAsync(cancellationToken))
+        {
+            request.Estado = "info";
+            request.ModoInteraccion = "simple";
+        }
+
         var otherPendings = await db.MiembrosEquipoHackathons
             .Where(m =>
                 m.Idevento == idEvento &&

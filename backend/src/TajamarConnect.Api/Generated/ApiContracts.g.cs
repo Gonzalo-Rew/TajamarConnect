@@ -84,6 +84,96 @@ namespace TajamarConnect.Api.Generated
         [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/perfil")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<PerfilCompletoDto>> Perfil_Update([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdatePerfilRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
+        /// <summary>
+        /// Actualiza observaciones y vehículo de otra matrícula como profesor o administrador
+        /// </summary>
+        /// <returns>Operación realizada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/perfil/{idCursosUsuarios}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Perfil_Moderate([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idCursosUsuarios, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdatePerfilRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    public abstract class EquiposControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
+    {
+        /// <summary>
+        /// Lista solicitudes pendientes propias o gestionadas del evento
+        /// </summary>
+        /// <returns>Operación realizada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/solicitudes-equipo")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.ICollection<NotificacionDto>>> Equipos_ListRequests([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Solicita acceso al responsable del equipo
+        /// </summary>
+        /// <returns>Operación realizada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_RequestAccess([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Responsable o moderador resuelve una solicitud mediante idNotificacion obligatorio
+        /// </summary>
+        /// <returns>Operación realizada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes/responder")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_RespondRequest([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondInvitationRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
+        /// </summary>
+        /// <returns>Equipo creado correctamente</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Create([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (responsable o moderador)
+        /// </summary>
+        /// <returns>Equipo actualizado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina el equipo (responsable o moderador), avisa a sus miembros y desactiva sus avisos pendientes
+        /// </summary>
+        /// <returns>Equipo eliminado</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
+        /// </summary>
+        /// <returns>Usuario unido al equipo</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/unirse")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Join([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
+        /// </summary>
+        /// <returns>Salida del equipo completada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/salir")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Leave([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Acepta o rechaza una invitación pendiente al equipo
+        /// </summary>
+        /// <returns>Respuesta a invitación procesada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/responder")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_RespondInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondInvitationRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Retira una invitación pendiente concreta (responsable o moderador)
+        /// </summary>
+        /// <returns>Invitación retirada</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/{idCursosUsuarios}")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_CancelInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idCursosUsuarios, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Transfiere IDOWNER a otro miembro confirmado (responsable o moderador)
+        /// </summary>
+        /// <returns>Liderazgo transferido</returns>
+        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/owner")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_TransferOwner([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] TransferOwnerRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -125,14 +215,14 @@ namespace TajamarConnect.Api.Generated
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EventoDetalleDto>> Eventos_GetById([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+        /// Edita un evento (organizador o moderador) y notifica a los asistentes
         /// </summary>
         /// <returns>Evento actualizado</returns>
         [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EventoDetalleDto>> Eventos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEventoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+        /// Elimina un evento en transacción, elimina sus trayectos y solicitudes y notifica a los inscritos
         /// </summary>
         /// <returns>Evento eliminado correctamente</returns>
         [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}")]
@@ -151,68 +241,6 @@ namespace TajamarConnect.Api.Generated
         /// <returns>Asistencia cancelada</returns>
         [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/asistencia")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Eventos_CancelAttendance([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-
-    public abstract class EquiposControllerBase : Microsoft.AspNetCore.Mvc.ControllerBase
-    {
-        /// <summary>
-        /// Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
-        /// </summary>
-        /// <returns>Equipo creado correctamente</returns>
-        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Create([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
-        /// </summary>
-        /// <returns>Equipo actualizado</returns>
-        [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Elimina el equipo (solo IDOWNER), avisa a sus miembros y desactiva sus avisos pendientes
-        /// </summary>
-        /// <returns>Equipo eliminado</returns>
-        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
-        /// </summary>
-        /// <returns>Usuario unido al equipo</returns>
-        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/unirse")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Join([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
-        /// </summary>
-        /// <returns>Salida del equipo completada</returns>
-        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/salir")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Leave([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Acepta o rechaza una invitación pendiente al equipo
-        /// </summary>
-        /// <returns>Respuesta a invitación procesada</returns>
-        [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/responder")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_RespondInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RespondInvitationRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Retira una invitación pendiente concreta (solo IDOWNER)
-        /// </summary>
-        /// <returns>Invitación retirada</returns>
-        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/invitaciones/{idCursosUsuarios}")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_CancelInvitation([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idCursosUsuarios, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
-
-        /// <summary>
-        /// Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
-        /// </summary>
-        /// <returns>Liderazgo transferido</returns>
-        [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/owner")]
-        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_TransferOwner([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] TransferOwnerRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
     }
 
@@ -256,14 +284,14 @@ namespace TajamarConnect.Api.Generated
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_GetById([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+        /// Modifica el trayecto (conductor o moderador) y notifica a los pasajeros
         /// </summary>
         /// <returns>Trayecto actualizado</returns>
         [Microsoft.AspNetCore.Mvc.HttpPut, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+        /// Elimina el trayecto (conductor o moderador) y notifica a los pasajeros
         /// </summary>
         /// <returns>Trayecto eliminado</returns>
         [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}")]
@@ -284,7 +312,7 @@ namespace TajamarConnect.Api.Generated
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Trayectos_CancelMySolicitud([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idTrayecto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+        /// Acepta o rechaza una solicitud de trayecto (conductor o moderador)
         /// </summary>
         /// <returns>Solicitud actualizada</returns>
         [Microsoft.AspNetCore.Mvc.HttpPatch, Microsoft.AspNetCore.Mvc.Route("api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}")]

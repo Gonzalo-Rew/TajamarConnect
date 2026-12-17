@@ -40,14 +40,35 @@ public sealed class PerfilController(
             return ProblemResults.BadRequest("No tienes una matrícula activa para realizar esta acción.");
         }
 
+        await SaveProfileAsync(user.IdCursosUsuarios, body, cancellationToken);
+
+        var refreshedUser = await authService.HydrateUserByIdAsync(user.IdUsuario, cancellationToken);
+        var perfilCompleto = await BuildPerfilCompletoAsync(refreshedUser, cancellationToken);
+        return Ok(perfilCompleto);
+    }
+
+    public override async Task<IActionResult> Perfil_Moderate(int idCursosUsuarios,
+        UpdatePerfilRequestDto body, CancellationToken cancellationToken = default)
+    {
+        var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
+        if (user is null) return ProblemResults.Unauthorized();
+        if (!user.CanModerate()) return ProblemResults.Forbidden("No puedes editar otros perfiles.");
+        if (!await db.Cursosusuariostajamars.AnyAsync(m => m.Idcursosusuarios == idCursosUsuarios, cancellationToken))
+            return ProblemResults.NotFound("No existe la matrícula.");
+        await SaveProfileAsync(idCursosUsuarios, body, cancellationToken);
+        return NoContent();
+    }
+
+    private async Task SaveProfileAsync(int enrollment, UpdatePerfilRequestDto body, CancellationToken cancellationToken)
+    {
         var perfil = await db.PerfilesCampuses
-            .FirstOrDefaultAsync(p => p.Idcursosusuarios == user.IdCursosUsuarios, cancellationToken);
+            .FirstOrDefaultAsync(p => p.Idcursosusuarios == enrollment, cancellationToken);
 
         if (perfil is null)
         {
             perfil = new PerfilesCampus
             {
-                Idcursosusuarios = user.IdCursosUsuarios,
+                Idcursosusuarios = enrollment,
                 Observaciones = body.Observaciones,
                 Vehiculo = body.Vehiculo,
                 FechaActualizacion = DateTime.UtcNow
@@ -63,7 +84,7 @@ public sealed class PerfilController(
 
         CampusDataMapper.AddActividad(
             db,
-            user.IdCursosUsuarios,
+            enrollment,
             categoria: "profile",
             titulo: "Perfil de campus actualizado",
             detalle: "Se han actualizado las observaciones y/o el vehículo del perfil estudiantil.",
@@ -71,10 +92,6 @@ public sealed class PerfilController(
             tono: "info");
 
         await db.SaveChangesAsync(cancellationToken);
-
-        var refreshedUser = await authService.HydrateUserByIdAsync(user.IdUsuario, cancellationToken);
-        var perfilCompleto = await BuildPerfilCompletoAsync(refreshedUser, cancellationToken);
-        return Ok(perfilCompleto);
     }
 
     private async Task<PerfilCompletoDto> BuildPerfilCompletoAsync(
