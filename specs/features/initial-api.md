@@ -1,6 +1,6 @@
 # Feature 01: API Inicial Campus TajamarConnect
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/initial-api`
 - **Ramas de Implementación:** `feat/back-initial-api` · `feat/front-initial-api`
 - **Autor(es):** Equipo TajamarConnect
@@ -119,3 +119,7 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
 ## Moderación y solicitudes de equipo
 
 PROFESOR y ADMINISTRADOR son roles institucionales de moderación. Validar en servidor en cada operación. Pueden editar o eliminar eventos, viajes y equipos, gestionar sus miembros, invitaciones, responsable y resolver solicitudes de equipo y viaje. Mantener las mismas reglas de aforo e identidad. No suplantar al titular, modificar roles ni leer bandejas ajenas. La asistencia, pertenencia y reserva propia siguen siendo personales. Ver también las fichas de eventos, viajes, perfil y notificaciones.
+
+## Comprobación de disponibilidad
+
+GET /api/health sin sesión comprueba la conexión de EF Core a SQL Server, sin escribir datos ni consultar el portal. Devuelve 200 y database=connected si hay conexión, o 503 y database=unavailable en caso contrario. No mostrar credenciales, servidor, excepciones ni detalles internos. No garantiza que existan todas las tablas o que funcione el login.

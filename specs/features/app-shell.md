@@ -1,6 +1,6 @@
 # Feature 03: Shell principal y navegación
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/app-shell`
 - **Rama de Implementación:** `feat/front-app-shell`
 - **Autor(es):** Equipo Frontend TajamarConnect
@@ -56,6 +56,11 @@ El shell no añade endpoints. Únicamente consume:
 
 ## Enlaces y navegación
 
-- Las secciones autenticadas usan /eventos, /viajes, /actividad y /perfil. Al recargar o iniciar sesión desde un enlace se conserva la sección. La raíz y rutas desconocidas abren Eventos.
+- Las secciones autenticadas usan /eventos, /viajes, /actividad y /perfil. Al recargar o iniciar sesión desde un enlace se conserva la sección. La raíz abre Eventos. Una ruta desconocida muestra una página de ruta no encontrada con enlace a Eventos.
 - Atrás y adelante restauran la sección sin crear entradas duplicadas. Conservar los accesos desde notificaciones y el filtro de viajes del evento. El servidor del frontend debe devolver index.html para estas rutas.
 - Comprobar enlaces directos y recargas en las cuatro secciones, incluidos móvil y navegación por teclado.
+
+## Recuperación y carga
+
+- Si una vista falla al renderizar, ofrecer recargar o volver a Eventos sin mostrar trazas. Cargar vistas bajo demanda y mantener un estado de carga accesible.
+- Comprobar navegación con teclado sin controles anidados, nombres de notificaciones coherentes con el texto visible y uso en pantallas estrechas.
