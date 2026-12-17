@@ -1,4 +1,4 @@
-import { PeriodFilter, usePeriod } from './PeriodFilter';
+import { hasEnded, PeriodFilter, usePeriod } from './PeriodFilter';
 import { canModerate } from '../lib/moderation';
 import { CalendarDays as SectionIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -254,7 +254,9 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
   }, [viewMode, selectionVisible, firstListed]);
   const activeEvent = (viewMode === 'calendar' || selectionVisible) && detail?.idEvento === selectedEventId ? detail : null;
   const isAdmin = canModerate(user?.role);
-  const canManage = activeEvent !== null && (activeEvent.idOrganizador === me || isAdmin);
+  const ended = (event: EventoDto) => hasEnded(event.fechaHora, event.fechaHoraFin, period.now);
+  const closed = activeEvent ? ended(activeEvent) : false;
+  const canManage = activeEvent !== null && (!closed || isAdmin) && (activeEvent.idOrganizador === me || isAdmin);
   const isAttending =
     activeEvent?.asistentes.some((asistente) => asistente.idCursosUsuarios === me) ?? false;
   const ownsTeamInEvent =
@@ -656,7 +658,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
               <div className="divide-y divide-slate-800/80">
                 {listedEvents.map((evento) => {
                   const attending = evento.asistentes.some((a) => a.idCursosUsuarios === me);
-                  const canEditRow = evento.idOrganizador === me || isAdmin;
+                  const canEditRow = isAdmin || (!ended(evento) && evento.idOrganizador === me);
                   return (
                     <div
                       key={evento.idEvento}
@@ -736,7 +738,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                               </button>
                             </>
                           )}
-                          {evento.tipo !== EventoTipo.hackathon && (
+                          {!ended(evento) && evento.tipo !== EventoTipo.hackathon && (
                             <button
                               type="button"
                               onClick={(event) => {
@@ -878,7 +880,8 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                     </button>
                   </>
                 )}
-                {activeEvent.tipo !== EventoTipo.hackathon && (
+                {closed && <span className="rounded-lg bg-slate-800 px-3 py-2 text-sm text-slate-200">Evento finalizado</span>}
+                {!closed && activeEvent.tipo !== EventoTipo.hackathon && (
                   <button
                     type="button"
                     disabled={attendanceBlocked}
@@ -896,7 +899,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                     {isAttending ? 'Cancelar mi asistencia' : 'Apuntarme al evento'}
                   </button>
                 )}
-                {activeEvent.tipo === EventoTipo.hackathon && (
+                {!closed && activeEvent.tipo === EventoTipo.hackathon && (
                   <span className="text-[11px] text-indigo-300">
                     En los hackathons te apuntas creando o uniéndote a un equipo.
                   </span>
@@ -957,6 +960,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                 <div className="pt-4 border-t border-slate-800">
                   <EquiposHackathon
                     evento={activeEvent}
+                    closed={closed}
                     currentUser={user}
                     usuarios={users}
                     key={activeEvent.idEvento}
@@ -977,7 +981,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
         </aside>
       </div>
 
-      {formOpen && (
+      {formOpen && (!editingEvent || !ended(editingEvent) || isAdmin) && (
         <EventoFormModal
           key={editingEvent?.idEvento ?? `new-${selectedDate}`}
           categories={categories}
@@ -991,7 +995,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
         />
       )}
 
-      {confirmation && (
+      {confirmation && (!ended(confirmation.event) || (isAdmin && confirmation.kind === 'delete')) && (
         <dialog
           ref={dialog}
           aria-labelledby="confirm-event-title"
@@ -1028,7 +1032,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
         </dialog>
       )}
 
-      {teamPromptEvent && (
+      {teamPromptEvent && !ended(teamPromptEvent) && (
         <div
           role="dialog"
           aria-modal="true"

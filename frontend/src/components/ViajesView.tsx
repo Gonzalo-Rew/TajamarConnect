@@ -1,4 +1,4 @@
-import { PeriodFilter, usePeriod } from './PeriodFilter';
+import { hasEnded, PeriodFilter, usePeriod } from './PeriodFilter';
 import { canModerate } from '../lib/moderation';
 import { RepeatFields, SeriesDialog, initialRule, previewDates } from './RideSeries';
 import { CarFront as SectionIcon } from 'lucide-react';
@@ -235,6 +235,11 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
     });
   };
 
+  const moderator = canModerate(authUser?.role);
+  const isPast = (ride: RideTrip) => hasEnded(ride.departure, ride.returnAt, period.now);
+  const filteredEvent = eventMap.get(eventFilter);
+  const eventClosed = filteredEvent && hasEnded(filteredEvent.fechaHora, filteredEvent.fechaHoraFin, period.now);
+
   const openCreateRideModal = () => {
     const presetEventId = eventFilter !== 'all' ? eventFilter : '';
     const presetEvent = presetEventId ? eventMap.get(presetEventId) : undefined;
@@ -280,6 +285,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
     if (isMutating) return;
     const [start, end] = stops;
     const existing = rides.find(r => r.id === editingRideId);
+    if (existing && isPast(existing) && !moderator) {
+      setFormError('El trayecto ha finalizado.');
+      return;
+    }
     const unchanged = existing && (existing.eventId ?? '') === eventId &&
       stopsFor(existing).every((previous, i) => previous.label === stops[i]?.label &&
         ((!previous.point && !stops[i]?.point) || samePoint(previous.point, stops[i]?.point)));
@@ -514,7 +523,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
           <button
             type="button"
             onClick={openCreateRideModal}
-            disabled={isMutating}
+            disabled={isMutating || eventClosed}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -604,7 +613,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
       {eventFilter !== 'all' && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-sm">
           <p role="status" className="min-w-0 break-words">
-            Viajes de <strong>{eventMap.get(eventFilter)?.titulo ?? 'evento no disponible'}</strong>
+            Viajes de <strong>{eventMap.get(eventFilter)?.titulo ?? 'evento no disponible'}</strong>{eventClosed && ' · Evento finalizado'}
           </p>
           <button type="button" onClick={() => setEventFilter('all')}
             className="inline-flex items-center gap-1 rounded-lg px-2 py-2 font-semibold text-indigo-200 hover:bg-indigo-500/20">
@@ -657,7 +666,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
               curso: null,
             };
             const isDriver = ride.driverId === currentUserId;
-            const manage = isDriver || canModerate(authUser?.role);
+            const closed = isPast(ride);
+            const manage = moderator || (isDriver && !closed);
             const seriesId = ride.idSerie;
             const dates = seriesId ? grouped.get(seriesId) : undefined;
             const acceptedRequests = ride.requests.filter((r) => r.estado === 'aceptada');
@@ -682,6 +692,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     : 'border-slate-800'
                 }`}
               >
+                {closed && <span className="text-sm font-semibold text-slate-300">Trayecto finalizado</span>}
                 {dates && seriesId && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3 text-sm">
                     <span className="font-semibold text-indigo-200">Recurrente · {dates.length} {dates.length === 1 ? 'salida' : 'salidas'}</span>
@@ -849,7 +860,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                 </div>
 
                 {/* Role-based Footer: Driver approval panel OR Passenger request controls */}
-                {manage && (
+                {!closed && manage && (
                   <div className="pt-4 border-t border-slate-800 space-y-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-200">
@@ -954,7 +965,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     )}
                   </div>
                 )}
-                {!isDriver && (
+                {!closed && !isDriver && (
                   <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     {myRequest ? (
                       <>
@@ -987,7 +998,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     )}
                   </div>
                 )}
-                {ride.idSerie && !isDriver && (
+                {!closed && ride.idSerie && !isDriver && (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 p-3 text-sm text-indigo-200">
                     <span>Reservas de la serie</span>
                     {currentUserId && (
@@ -1004,7 +1015,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
         </div>
       )}
 
-      {removing && (
+      {removing && (moderator || !isPast(removing)) && (
         <dialog
           ref={removalDialog}
           aria-labelledby="remove-ride-title"
@@ -1233,6 +1244,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                 >
                   <option value="">Sin evento vinculado (trayecto general)</option>
                   {events.map((evt) => {
+                    if (hasEnded(evt.fechaHora, evt.fechaHoraFin, period.now) && String(evt.idEvento) !== eventId) return null;
                     const fechaParts = evt.fechaHora.split('T');
                     const fecha = fechaParts[0] ?? '';
                     const hora = fechaParts[1]?.slice(0, 5) ?? '';
