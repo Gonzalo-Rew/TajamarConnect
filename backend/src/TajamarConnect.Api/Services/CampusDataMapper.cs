@@ -144,6 +144,7 @@ public static class CampusDataMapper
         return new TrayectoDto
         {
             IdTrayecto = t.Idtrayecto,
+            IdSerie = t.IdSerie,
             IdConductor = t.Idconductor,
             IdUsuarioConductor = conductorUser?.Idusuario,
             NombreConductor = conductorUser?.Nombre ?? string.Empty,
@@ -159,9 +160,11 @@ public static class CampusDataMapper
             OrigenLongitud = (double?)t.OrigenLongitud,
             DestinoLatitud = (double?)t.DestinoLatitud,
             DestinoLongitud = (double?)t.DestinoLongitud,
-            FechaHora = ToDateTimeOffset(t.FechaHora),
+            FechaHora = t.IdSerie.HasValue && t.FechaHora is DateTime localFechaHora
+                ? RideSchedule.InMadrid(localFechaHora) : ToDateTimeOffset(t.FechaHora),
             TieneVuelta = t.TieneVuelta,
-            FechaHoraVuelta = ToDateTimeOffset(t.FechaHoraVuelta),
+            FechaHoraVuelta = t.IdSerie.HasValue && t.FechaHoraVuelta is DateTime localFechaHoraVuelta
+                ? RideSchedule.InMadrid(localFechaHoraVuelta) : ToDateTimeOffset(t.FechaHoraVuelta),
             PlazasTotales = t.PlazasTotales,
             PlazasLibres = plazasLibres,
             DividirGastos = t.DividirGastos,

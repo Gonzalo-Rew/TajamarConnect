@@ -624,6 +624,10 @@ namespace TajamarConnect.Api.Migrations
                         .HasColumnType("datetime")
                         .HasColumnName("FECHA_HORA_VUELTA");
 
+                    b.Property<Guid?>("IdSerie")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID_SERIE");
+
                     b.Property<int>("Idconductor")
                         .HasColumnType("int")
                         .HasColumnName("IDCONDUCTOR");
@@ -662,6 +666,8 @@ namespace TajamarConnect.Api.Migrations
 
                     b.HasKey("Idtrayecto")
                         .HasName("trayectos_idtrayecto_primary");
+
+                    b.HasIndex("IdSerie");
 
                     b.HasIndex("Idconductor");
 

@@ -5,6 +5,7 @@ namespace TajamarConnect.Api.Data.Entities;
 
 public partial class Trayecto
 {
+    public Guid? IdSerie { get; set; }
     public decimal? OrigenLatitud { get; set; }
     public decimal? OrigenLongitud { get; set; }
     public decimal? DestinoLatitud { get; set; }

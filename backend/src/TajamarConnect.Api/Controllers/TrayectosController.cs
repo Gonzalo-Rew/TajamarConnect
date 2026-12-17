@@ -130,6 +130,51 @@ public sealed class TrayectosController(
             new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: true);
         if (locationError is not null) return ProblemResults.BadRequest(locationError);
 
+        if (body.Recurrencia is { } rule)
+        {
+            if (body.IdEvento.HasValue || body.PlazasTotales > 8 || trayecto.OrigenLatitud is null ||
+                trayecto.DestinoLatitud is null)
+                return ProblemResults.BadRequest("La serie requiere dos puntos confirmados, sin evento y de 1 a 8 plazas.");
+
+            List<(DateTime Start, DateTime? End)> dates;
+            try
+            {
+                dates = RideSchedule.Expand(rule, body.FechaHora.DateTime,
+                    body.TieneVuelta ? body.FechaHoraVuelta?.DateTime : null, DateTime.UtcNow);
+            }
+            catch (ArgumentException ex)
+            {
+                return ProblemResults.BadRequest(ex.Message);
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+            // Serialize attempts with the same publication key, including concurrent retries.
+            var resource = $"trayectos:{rule.IdSerie:D}";
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"DECLARE @rc int; EXEC @rc = sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction'; IF @rc < 0 THROW 51000, 'Series lock failed', 1;",
+                cancellationToken);
+            if (await db.Trayectos.AnyAsync(t => t.IdSerie == rule.IdSerie, cancellationToken))
+                return ProblemResults.Conflict("Esta serie ya está publicada. Actualiza el listado.");
+
+            trayecto.IdSerie = rule.IdSerie;
+            foreach (var date in dates)
+            {
+                var ride = (Trayecto)db.Entry(trayecto).CurrentValues.ToObject();
+                ride.FechaHora = date.Start;
+                ride.FechaHoraVuelta = date.End;
+                db.Trayectos.Add(ride);
+            }
+            CampusDataMapper.AddActividad(db, user.IdCursosUsuarios, categoria: "ride",
+                titulo: $"Has publicado {dates.Count} trayectos",
+                detalle: $"{trayecto.Origen} → {trayecto.Destino}",
+                etiquetaEstado: "Conductor", tono: "success");
+            await db.SaveChangesAsync(cancellationToken);
+            var first = await CampusDataMapper.QueryTrayectosCompletos(db).AsNoTracking()
+                .Where(t => t.IdSerie == rule.IdSerie).OrderBy(t => t.FechaHora).FirstAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, CampusDataMapper.ToTrayectoDto(first));
+        }
+
         db.Trayectos.Add(trayecto);
 
         CampusDataMapper.AddActividad(
@@ -194,9 +239,15 @@ public sealed class TrayectosController(
             new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: false);
         if (locationError is not null) return ProblemResults.BadRequest(locationError);
 
-        trayecto.FechaHora = CampusDataMapper.ToUtcDateTime(body.FechaHora);
+        var start = trayecto.IdSerie.HasValue ? RideSchedule.ToUtc(body.FechaHora.DateTime)
+            : CampusDataMapper.ToUtcDateTime(body.FechaHora);
+        var end = body.TieneVuelta && body.FechaHoraVuelta is { } back
+            ? (trayecto.IdSerie.HasValue ? RideSchedule.ToUtc(back.DateTime) : back.UtcDateTime) : (DateTime?)null;
+        if (!start.HasValue || (body.TieneVuelta && (!end.HasValue || end <= start)))
+            return ProblemResults.BadRequest("Comprueba las horas de salida y vuelta.");
+        trayecto.FechaHora = start.Value;
         trayecto.TieneVuelta = body.TieneVuelta;
-        trayecto.FechaHoraVuelta = body.TieneVuelta ? CampusDataMapper.ToUtcDateTime(body.FechaHoraVuelta) : null;
+        trayecto.FechaHoraVuelta = end;
         trayecto.PlazasTotales = body.PlazasTotales;
         trayecto.DividirGastos = body.DividirGastos;
         trayecto.ObservacionesConductor = body.ObservacionesConductor.Trim();
