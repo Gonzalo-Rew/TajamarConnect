@@ -265,6 +265,14 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
       setFormError('Confirma la salida y el destino con la búsqueda o en el mapa.');
       return;
     }
+    if (
+      samePoint(start.point, end.point) ||
+      (start.label.trim() !== '' &&
+        start.label.trim().toLowerCase() === end.label.trim().toLowerCase())
+    ) {
+      setFormError('El origen y el destino no pueden ser la misma localización.');
+      return;
+    }
     if (!unchanged && !eventId && !stops.some(value => samePoint(value.point, TAJAMAR.point))) {
       setFormError('Elige Tajamar como salida o destino, o vincula un evento.');
       return;
@@ -532,6 +540,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
             className="bg-[#111827] border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 max-w-[240px]"
           >
             <option value="all">Todos los eventos</option>
+            <option value="none">Sin evento</option>
             {events.map((evt) => (
               <option key={evt.idEvento} value={String(evt.idEvento)}>
                 {evt.titulo}
@@ -871,7 +880,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                                     className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition-colors cursor-pointer"
                                   >
                                     <UserX className="w-3.5 h-3.5" />
-                                    <span>Rechazar</span>
+                                    <span>{req.estado === 'aceptada' ? 'Expulsar' : 'Rechazar'}</span>
                                   </button>
                                 )}
                                 {req.estado !== 'aceptada' && (
@@ -1148,7 +1157,19 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                 <select
                   id="ride-event"
                   value={eventId}
-                  onChange={(e) => { setEventId(e.target.value); setRepeat(initialRule); setFormError(''); }}
+                  onChange={(e) => {
+                    const nextEventId = e.target.value;
+                    setEventId(nextEventId);
+                    setRepeat(initialRule);
+                    setFormError('');
+                    const selectedEvt = nextEventId ? eventMap.get(nextEventId) : undefined;
+                    if (selectedEvt) {
+                      const eventDate = selectedEvt.fechaHora.split('T')[0];
+                      if (eventDate) {
+                        setDate(eventDate);
+                      }
+                    }
+                  }}
                   className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                 >
                   <option value="">Sin evento vinculado (trayecto general)</option>
