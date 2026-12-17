@@ -10,14 +10,16 @@ import type { MainTab } from './types/ui';
 
 import type { NotificacionDto } from './api/generated/models';
 
+type NavigationTarget = Pick<NotificacionDto, 'idEvento' | 'idEquipo' | 'idTrayecto'>;
+
 function AuthenticatedApp() {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<MainTab>('eventos');
 
-  const [target, setTarget] = useState<NotificacionDto>();
+  const [target, setTarget] = useState<NavigationTarget>();
   const [navigation, setNavigation] = useState(0);
   const [revision, setRevision] = useState(0);
-  function navigate(tab: MainTab, item?: NotificacionDto) {
+  function navigate(tab: MainTab, item?: NavigationTarget) {
     setTarget(item);
     if (item) setNavigation(value => value + 1);
     setActiveTab(tab);
@@ -30,7 +32,7 @@ function AuthenticatedApp() {
       <TopNav
         activeTab={activeTab}
         onSelectTab={navigate}
-        onResponded={tab => { if (tab === activeTab) setRevision(value => value + 1); }}
+        onResponded={tab => { if (tab === activeTab || activeTab === 'actividad') setRevision(value => value + 1); }}
         user={user}
         onLogout={() => void logout()}
       />
@@ -44,8 +46,10 @@ function AuthenticatedApp() {
         {activeTab === 'perfil' && <PerfilView />}
         {activeTab === 'actividad' && (
           <ActividadView
-            onNavigateToEvents={() => navigate('eventos')}
-            onNavigateToRides={() => navigate('viajes')}
+            key={revision}
+            enrollment={user.idCursosUsuarios}
+            onNavigateToEvents={idEvento => navigate('eventos', idEvento ? { idEvento } : undefined)}
+            onNavigateToRides={idTrayecto => navigate('viajes', idTrayecto ? { idTrayecto } : undefined)}
           />
         )}
       </main>
