@@ -1,4 +1,4 @@
-import { useImperativeHandle, useState, type Ref } from 'react';
+import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
 import type { FormEvent } from 'react';
 import { Check, Crown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import {
@@ -45,6 +45,14 @@ const EMPTY_FORM: Omit<TeamFormState, 'editingTeam'> = {
   invitedIds: [],
 };
 
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export function EquiposHackathon({
   evento,
   currentUser,
@@ -53,6 +61,7 @@ export function EquiposHackathon({
   onChanged,
 }: EquiposHackathonProps) {
   const [form, setForm] = useState<TeamFormState | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   const [formError, setFormError] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
@@ -92,6 +101,7 @@ export function EquiposHackathon({
 
   const openCreateForm = (): void => {
     setForm({ ...EMPTY_FORM, editingTeam: null, maxMiembros: maxAllowed });
+    setSearchTerm('');
     setFormError('');
   };
 
@@ -115,8 +125,20 @@ export function EquiposHackathon({
         .filter((miembro) => miembro.estado === MiembroEquipoEstado.pendiente)
         .map((miembro) => miembro.idCursosUsuarios),
     });
+    setSearchTerm('');
     setFormError('');
   };
+
+  const filteredUsuarios = useMemo(() => {
+    const query = normalizeSearch(searchTerm);
+    return usuarios.filter((usuario) => {
+      if (usuario.idCursosUsuarios === me) return false;
+      if (!query) return true;
+      const fullName = normalizeSearch(`${usuario.nombre} ${usuario.apellidos ?? ''}`);
+      const email = normalizeSearch(usuario.email);
+      return fullName.includes(query) || email.includes(query);
+    });
+  }, [usuarios, searchTerm, me]);
 
   const toggleFormId = (field: 'memberIds' | 'invitedIds', id: number): void => {
     if (!form) return;
@@ -478,11 +500,24 @@ export function EquiposHackathon({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs text-slate-300">Compañeros del curso activo</p>
+              <label htmlFor="equipo-buscar" className="text-xs text-slate-300">
+                Compañeros del curso activo
+              </label>
+              <input
+                id="equipo-buscar"
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Buscar por nombre, apellidos o correo..."
+                className="w-full bg-[#0B1120] border border-slate-800 rounded-lg px-3 py-2 text-sm placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
+              />
               <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-slate-800 bg-[#0B1120] p-2">
-                {usuarios
-                  .filter((usuario) => usuario.idCursosUsuarios !== me)
-                  .map((usuario) => (
+                {filteredUsuarios.length === 0 ? (
+                  <p className="px-2 py-3 text-center text-[11px] text-slate-500">
+                    Sin resultados para “{searchTerm.trim()}”.
+                  </p>
+                ) : (
+                  filteredUsuarios.map((usuario) => (
                     <label
                       key={usuario.idCursosUsuarios}
                       className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-slate-300 hover:bg-slate-800/60"
@@ -503,7 +538,10 @@ export function EquiposHackathon({
                         }}
                         className="accent-indigo-500"
                       />
-                      <span className="truncate">{usuario.nombre} · {usuario.email}</span>
+                      <span className="truncate">
+                        {usuario.nombre}
+                        {usuario.apellidos ? ` ${usuario.apellidos}` : ''} · {usuario.email}
+                      </span>
                       {form.memberIds.includes(usuario.idCursosUsuarios) && (
                         <span className="ml-auto text-[10px] text-emerald-300">Confirmado</span>
                       )}
@@ -511,7 +549,8 @@ export function EquiposHackathon({
                         <span className="ml-auto text-[10px] text-amber-300">Invitado</span>
                       )}
                     </label>
-                  ))}
+                  ))
+                )}
               </div>
             </div>
 
