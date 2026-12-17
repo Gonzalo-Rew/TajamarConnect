@@ -23,7 +23,7 @@ Implementar la pantalla principal de TajamarConnect a partir de `campushub-tech/
 - Inscripción/cancelación de asistencia (`POST`/`DELETE /api/eventos/{idEvento}/asistencia`) solo para **eventos abiertos**; en **hackathons** la asistencia se obtiene exclusivamente al crear o unirse a un equipo.
 - Equipos de hackathon en el mismo detalle:
   - Crear/editar/eliminar equipo (`nombre`, `ideaProyecto`, `maxMiembros`, invitados).
-  - Unirse/salir.
+  - Aceptar invitación pendiente y salir del equipo; no existe unión directa sin invitación.
   - Responder invitación pendiente (`accepted`/`declined`).
   - Cancelar invitación pendiente (owner).
   - Transferir liderazgo (`IDOWNER`) a otro miembro confirmado.
@@ -61,6 +61,9 @@ Todas las operaciones se invocan mediante el cliente generado por Orval en `fron
 8. En hackathons **no existe botón de apuntarse directo**: el alta de asistencia se produce al crear un equipo o al unirse/aceptar invitación de uno. Si se intenta `POST /api/eventos/{idEvento}/asistencia` sobre un hackathon, el backend responde `409 Conflict`.
 9. Tras publicar un hackathon se muestra el diálogo **“¿Quieres crear tu grupo de hackathon ahora?”** con dos acciones: **“Crear equipo ahora”** (abre el formulario de creación de equipo) y **“Más tarde”**, replicando `campushub-tech`.
 10. La cancelación de asistencia en eventos abiertos se presenta como acción explícita **“Cancelar mi asistencia”** (no un toggle “Apuntado”) y solicita confirmación antes de desapuntarse. Para cancelar asistencia y eliminar eventos, usar diálogos de la aplicación con el título del evento, sin confirmaciones nativas. Cerrar o volver atrás no envía la operación.
+11. Un usuario solo puede unirse a un equipo de hackathon si tiene una **invitación pendiente** en ese equipo. No se muestra un botón “Unirme” abierto; si se llama a `Equipos_Join` sin invitación, el backend responde `409 Conflict`.
+12. En el formulario de crear/editar equipo, los usuarios que ya están confirmados en otro equipo del mismo hackathon aparecen con el checkbox deshabilitado y la etiqueta **“En otro equipo”** (mismo estilo que “Confirmado” o “Invitado”).
+13. Al eliminar un equipo, el backend envía una notificación `team_update` (`ESTADO = 'info'`, `MODO_INTERACCION = 'simple'`) a todos los miembros del equipo (confirmados y pendientes, excluido el owner que lo elimina) indicando que el equipo fue eliminado, y desactiva sus invitaciones pendientes.
 
 ## 5. Criterios de Aceptación (Verificables)
 
@@ -68,10 +71,12 @@ Todas las operaciones se invocan mediante el cliente generado por Orval en `fron
 - [ ] CA-2: El calendario y el listado muestran los eventos devueltos por la API, con filtros por tipo/categoría y selección de día.
 - [ ] CA-3: El detalle muestra asistentes, categorías, trayectos vinculados y equipos del hackathon.
 - [ ] CA-4: Inscribirse/cancelar asistencia funciona y respeta el bloqueo al owner de equipo.
-- [ ] CA-5: Crear/editar/eliminar equipo, unirse/salir, invitar/respond/cancelar y transferir owner funcionan con los endpoints existentes.
+- [ ] CA-5: Crear/editar/eliminar equipo, aceptar/rechazar invitación, salir, cancelar invitación y transferir owner funcionan con los endpoints existentes; no se puede unir libremente a un equipo sin invitación.
 - [ ] CA-6: Errores del backend se muestran en el formulario/cabecera correspondiente sin usar `any` ni silenciamientos de TS.
 - [ ] CA-7: `npm run verify` pasa y no se modifican `specs/openapi/api.yaml` ni archivos generados.
 - [ ] CA-8: En un hackathon no se muestra “Apuntarme”; la única vía de asistencia es crear o unirse a un equipo, y `POST /api/eventos/{idEvento}/asistencia` devuelve `409`.
 - [ ] CA-9: Al crear un hackathon aparece el diálogo “¿Quieres crear tu grupo de hackathon ahora?” y “Crear equipo ahora” abre inmediatamente el formulario del hackathon recién creado, sin seleccionar el día. No volver a abrirlo al navegar, cerrar o elegir “Más tarde”.
 - [ ] CA-10: En eventos abiertos, desapuntarse usa una acción explícita “Cancelar mi asistencia” con confirmación. Comprobar también la confirmación de eliminación desde la lista y el detalle.
 - [ ] CA-11: Tras publicar, la respuesta y el detalle recargado muestran al organizador sin asistencia. Verificar la inscripción posterior explícita para ambos tipos.
+- [ ] CA-12: En el formulario de equipo, un usuario confirmado en otro equipo del hackathon sale deshabilitado con la etiqueta “En otro equipo”; el botón “Unirme” abierto no existe para usuarios sin invitación.
+- [ ] CA-13: Al eliminar un equipo, todos sus miembros (confirmados y pendientes, salvo el owner) reciben una notificación de equipo eliminado.
