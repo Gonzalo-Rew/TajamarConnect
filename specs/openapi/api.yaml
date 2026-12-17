@@ -383,7 +383,7 @@ paths:
     delete:
       tags:
         - Equipos
-      summary: Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+      summary: Elimina el equipo (solo IDOWNER), avisa a sus miembros y desactiva sus avisos pendientes
       operationId: Equipos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -401,7 +401,7 @@ paths:
     post:
       tags:
         - Equipos
-      summary: Une directamente al usuario autenticado al equipo si hay plazas libres
+      summary: Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
       operationId: Equipos_Join
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -819,6 +819,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BandejaNotificacionesDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+        - Notificaciones
+      summary: Elimina todas las notificaciones del usuario autenticado
+      operationId: Notificaciones_DeleteAll
+      responses:
+        '204':
+          description: Notificaciones eliminadas
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/notificaciones/{idNotificacion}/leida:
