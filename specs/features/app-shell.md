@@ -53,3 +53,9 @@ El shell no añade endpoints. Únicamente consume:
 - [ ] CA-4: La campana está presente pero no simula datos ni acciones de notificación.
 - [ ] CA-5: “Cerrar sesión” termina la sesión y devuelve a la pantalla de login.
 - [ ] CA-6: Las vistas de Viajes/Perfil/Actividad son *stubs* reemplazables y la app compila con tipado estricto.
+
+## Enlaces y navegación
+
+- Las secciones autenticadas usan /eventos, /viajes, /actividad y /perfil. Al recargar o iniciar sesión desde un enlace se conserva la sección. La raíz y rutas desconocidas abren Eventos.
+- Atrás y adelante restauran la sección sin crear entradas duplicadas. Conservar los accesos desde notificaciones y el filtro de viajes del evento. El servidor del frontend debe devolver index.html para estas rutas.
+- Comprobar enlaces directos y recargas en las cuatro secciones, incluidos móvil y navegación por teclado.

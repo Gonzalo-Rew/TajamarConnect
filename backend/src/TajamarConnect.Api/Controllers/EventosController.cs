@@ -143,6 +143,10 @@ public sealed class EventosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var evento = await db.Eventos
             .Include(e => e.EventoCategoria)
             .Include(e => e.EventoAsistentes)
@@ -153,10 +157,10 @@ public sealed class EventosController(
             return ProblemResults.NotFound("No existe el evento solicitado.");
         }
 
-        var isAdmin = string.Equals(user.Role, "ADMINISTRADOR", StringComparison.OrdinalIgnoreCase);
+        var isAdmin = user.CanModerate();
         if (evento.Idorganizador != user.IdCursosUsuarios && !isAdmin)
         {
-            return ProblemResults.Forbidden("Solo el organizador o un administrador pueden editar este evento.");
+            return ProblemResults.Forbidden("Solo el organizador o un moderador pueden editar este evento.");
         }
 
         var validationError = ValidateEventoPayload(
@@ -233,12 +237,20 @@ public sealed class EventosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var evento = await db.Eventos
             .Include(e => e.EventoCategoria)
             .Include(e => e.EventoAsistentes)
             .Include(e => e.EquiposHackathons)
             .Include(e => e.MiembrosEquipoHackathons)
-            .Include(e => e.Trayectos)
+            .AsSplitQuery()
+            .Include(e => e.Trayectos).ThenInclude(t => t.SolicitudesTrayectos)
+            .Include(e => e.Trayectos).ThenInclude(t => t.Notificaciones)
+            .Include(e => e.EquiposHackathons).ThenInclude(eq => eq.Notificaciones)
             .Include(e => e.Notificaciones)
             .FirstOrDefaultAsync(e => e.Idevento == idEvento, cancellationToken);
 
@@ -247,10 +259,10 @@ public sealed class EventosController(
             return ProblemResults.NotFound("No existe el evento solicitado.");
         }
 
-        var isAdmin = string.Equals(user.Role, "ADMINISTRADOR", StringComparison.OrdinalIgnoreCase);
+        var isAdmin = user.CanModerate();
         if (evento.Idorganizador != user.IdCursosUsuarios && !isAdmin)
         {
-            return ProblemResults.Forbidden("Solo el organizador o un administrador pueden eliminar este evento.");
+            return ProblemResults.Forbidden("Solo el organizador o un moderador pueden eliminar este evento.");
         }
 
         var asistentesIds = evento.EventoAsistentes
@@ -260,16 +272,25 @@ public sealed class EventosController(
 
         var tituloEliminado = evento.Titulo;
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-
-        // Desvincular trayectos compartidos vinculados
-        foreach (var trayecto in evento.Trayectos)
+        foreach (var ride in evento.Trayectos)
         {
-            trayecto.Idevento = null;
+            foreach (var notice in ride.Notificaciones.ToList())
+            {
+                notice.Idtrayecto = null;
+                notice.ModoInteraccion = "simple";
+                if (notice.Estado == "pendiente") notice.Estado = "info";
+            }
+            var recipients = ride.SolicitudesTrayectos.Where(s => s.Estado is "pendiente" or "aceptada")
+                .Select(s => s.Idpasajero).Append(ride.Idconductor).Distinct();
+            foreach (var recipient in recipients.Where(id => id != user.IdCursosUsuarios))
+                CampusDataMapper.AddNotificacion(db, recipient, user.IdCursosUsuarios, "simple", "ride_update",
+                    "Trayecto cancelado", $"Se ha eliminado el viaje de {ride.Origen} a {ride.Destino} al cancelar «{evento.Titulo}».", "info");
+            db.SolicitudesTrayectos.RemoveRange(ride.SolicitudesTrayectos);
         }
+        db.Trayectos.RemoveRange(evento.Trayectos.ToList());
 
         // Desvincular referencias en notificaciones previas para evitar conflicto de FK
-        foreach (var notif in evento.Notificaciones)
+        foreach (var notif in evento.Notificaciones.Union(evento.EquiposHackathons.SelectMany(eq => eq.Notificaciones)).ToList())
         {
             notif.Idevento = null;
             notif.Idequipo = null;
@@ -328,6 +349,10 @@ public sealed class EventosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         if (user.IdCursosUsuarios <= 0)
         {
@@ -400,6 +425,10 @@ public sealed class EventosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var evento = await db.Eventos
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Idevento == idEvento, cancellationToken);
@@ -427,7 +456,7 @@ public sealed class EventosController(
         if (isTeamOwner)
         {
             return ProblemResults.Conflict(
-                "No puedes cancelar tu asistencia mientras seas responsable (IDOWNER) de un equipo en este hackathon. Transfiere el liderazgo o elimina el equipo primero.");
+                "No puedes cancelar tu asistencia mientras seas responsable de un equipo en este hackathon. Transfiere el liderazgo o elimina el equipo primero.");
         }
 
         var membresias = await db.MiembrosEquipoHackathons
@@ -483,14 +512,14 @@ public sealed class EventosController(
     {
         if (fechaHoraFin is not null && fechaHoraFin.Value <= fechaHora)
         {
-            return "FECHA_HORA_FIN debe ser posterior a FECHA_HORA.";
+            return "La fecha y hora de finalización debe ser posterior al inicio.";
         }
 
         if (tipo == EventoTipo.Hackathon)
         {
             if (maxPorGrupo is null || maxPorGrupo.Value < 2)
             {
-                return "En un hackathon, MAX_POR_GRUPO es obligatorio y debe ser >= 2.";
+                return "En un hackathon, el aforo máximo por equipo es obligatorio y debe ser de al menos 2 miembros.";
             }
 
             if (categoriaIds is { Count: > 0 })

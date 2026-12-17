@@ -17,6 +17,7 @@ Permitir al usuario autenticado consultar y actualizar su perfil dentro del camp
   - Consulta del perfil completo del usuario autenticado (`Perfil_Get`).
   - Visualización de datos de usuario (nombre, apellidos, correo, rol, curso, iniciales), contadores de actividad (`PerfilContadoresDto`), observaciones y vehículo.
   - Edición y guardado de `observaciones` (máx. 500 caracteres) y `vehiculo` (máx. 150 caracteres) mediante `Perfil_Update`.
+- Vista **Mi actividad** con dos listas antes del historial, «Mis eventos» y «Mis viajes». Permitir consultar próximas fechas y anteriores, abrir cada detalle y ampliar listas largas. Cada lista tendrá estados independientes de carga, error con reintento y ausencia de resultados.
 - Vista **Actividad reciente** (`ActividadView.tsx`):
   - Consulta del historial personal (`Actividad_List`) con filtro opcional por `categoria` (`event` | `ride` | `profile`).
   - Listado cronológico de ítems (`HistorialActividadDto`) con estado (`etiquetaEstado`, `tono`), detalle y fecha.
@@ -41,6 +42,12 @@ Permitir al usuario autenticado consultar y actualizar su perfil dentro del camp
 
 ---
 
+### Inscripciones y viajes en Actividad
+
+- Identificar la matrícula activa con idCursosUsuarios. Consultar Eventos_List sin limitar por mes. Incluir eventos y hackathons si asistentes contiene la matrícula, independientemente de quién organiza. Mostrar título, ubicación, fecha y hora.
+- Consultar Trayectos_List con mios=true. Incluir al conductor y al pasajero con solicitud aceptada o pendiente para esa matrícula. Diferenciar «Conductor», «Plaza confirmada» y «Pendiente de aprobación». Excluir solicitudes retiradas o rechazadas. Mostrar cada fecha de una serie, el recorrido, la salida y la vuelta si existe.
+- Ordenar por próxima salida o inicio. Mantener en próximos hasta el fin del evento o la vuelta cuando consten. Para anteriores usar orden inverso. Conservar los filtros del historial independientes de las inscripciones. Al responder desde notificaciones o volver a entrar, refrescar la participación.
+
 ## 4. Contrato API (Referencia a `specs/openapi/api.yaml`)
 
 | Método | Ruta | `operationId` | Códigos HTTP | Notas |
@@ -52,7 +59,7 @@ Permitir al usuario autenticado consultar y actualizar su perfil dentro del camp
 ---
 
 ## 5. Impacto en Dominio / Base de Datos (`specs/domain/entities.md`)
-- **Ninguno:** Se utilizan exclusivamente las tablas y contratos ya definidos en `specs/domain/entities.md` (`PERFILES_CAMPUS`, `HISTORIAL_ACTIVIDAD`, `CURSOS_USUARIOS`).
+- Sin cambios de esquema. Se reutilizan las relaciones de asistencia, conducción y solicitudes de plaza.
 
 ---
 
@@ -73,3 +80,10 @@ Permitir al usuario autenticado consultar y actualizar su perfil dentro del camp
 - [ ] **CA-2:** Dado que el usuario edita `observaciones` (<= 500 chars) y/o `vehiculo` (<= 150 chars) y guarda, cuando `Perfil_Update` responde `200`, entonces se actualiza la vista con el `PerfilCompletoDto` devuelto y se muestra confirmación.
 - [ ] **CA-3:** Dado un usuario autenticado, cuando accede a **Actividad**, entonces ve su historial desde `Actividad_List` y puede filtrar por Todas, Eventos (`event`), Viajes (`ride`) o Perfil (`profile`), además de navegar a Eventos o Viajes.
 - [ ] **CA-4:** `npm run spec:lint` y `npm run verify` pasan sin errores.
+- [ ] **CA-5:** Un evento con asistencia aparece y abre su detalle. Tras cancelar asistencia desaparece aunque permanezca el registro histórico.
+- [ ] **CA-6:** Verificar solicitudes aceptadas, pendientes y rechazadas, así como trayectos propios y varias fechas de una serie. Abrir la salida elegida por idTrayecto.
+- [ ] **CA-7:** Consultar fechas anteriores, filtrar el historial y reintentar un listado fallido sin perder el acceso a los demás. Comprobar navegación por teclado y en móvil.
+
+## Moderación de perfiles
+
+PROFESOR y ADMINISTRADOR pueden seleccionar una matrícula de Usuarios_List y editar observaciones y vehículo mediante Perfil_Moderate. Reutilizar límites y actualizar el perfil de esa matrícula sin cambiar la sesión propia, identidad, credenciales ni roles. Denegar a otros usuarios con 403. No se crean tablas ni se modifica el modelo de los DTO.

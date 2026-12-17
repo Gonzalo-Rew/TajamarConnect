@@ -11,6 +11,11 @@ import type { SolicitudTrayectoDto } from './solicitudTrayectoDto';
  * Los viajes históricos pueden carecer de coordenadas. Coordenadas WGS84 a seis decimales. Devolver cada par completo o nulo.
  */
 export interface TrayectoDto {
+  /**
+   * Serie de publicación o null para una salida individual.
+   * @nullable
+   */
+  readonly idSerie?: string | null;
   idTrayecto: number;
   idConductor: number;
   /** @nullable */

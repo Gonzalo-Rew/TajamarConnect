@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import {
-  bandejaList, equiposRespondInvitation, notificacionesDelete, notificacionesMarkAllRead,
-  notificacionesMarkRead, trayectosGetById, trayectosRespondSolicitud,
+  bandejaList, equiposRespondRequest, equiposRespondInvitation, notificacionesDelete, notificacionesDeleteAll,
+  notificacionesMarkAllRead, notificacionesMarkRead, trayectosGetById, trayectosRespondSolicitud,
 } from '../api/generated/api';
 import type { BandejaListFiltro, NotificacionDto } from '../api/generated/models';
 import { getErrorMessage } from '../lib/api-errors';
@@ -31,7 +31,12 @@ function destination(item: NotificacionDto): MainTab | null {
 
 async function respond(item: NotificacionDto, accept: boolean) {
   const { idEvento, idEquipo, idTrayecto, idNotificacion } = item;
-  if (item.tipo === 'team_invite' && idEvento && idEquipo) {
+  if (item.tipo === 'team_update' && idEvento && idEquipo) {
+    const result = await equiposRespondRequest(idEvento, idEquipo, {
+      idNotificacion, decision: accept ? 'accepted' : 'declined',
+    });
+    if (result.status !== 204) throw new Error(result.data.detail ?? 'No se pudo responder a la solicitud.');
+  } else if (item.tipo === 'team_invite' && idEvento && idEquipo) {
     const result = await equiposRespondInvitation(idEvento, idEquipo, {
       idNotificacion, decision: accept ? 'accepted' : 'declined',
     });
@@ -62,9 +67,15 @@ export function NotificacionesPopover({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const sequence = useRef(0);
   const mutating = useRef(false);
   const pages = useRef(1);
+  const deleteAllDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (confirmDeleteAll) deleteAllDialog.current?.showModal();
+  }, [confirmDeleteAll]);
 
   const load = useCallback(async (more = false) => {
     const token = ++sequence.current;
@@ -171,10 +182,14 @@ export function NotificacionesPopover({
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-slate-300">{total} sin leer</span>
-          {total > 0 && <button type="button" className="text-indigo-300" disabled={busy}
-            onClick={() => void mutate(async () => {
-              if ((await notificacionesMarkAllRead()).status !== 200) throw new Error('No se pudo marcar la bandeja.');
-            }, 'Todos los avisos se han marcado como leídos.')}>Marcar todas como leídas</button>}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {total > 0 && <button type="button" className="text-indigo-300" disabled={busy}
+              onClick={() => void mutate(async () => {
+                if ((await notificacionesMarkAllRead()).status !== 200) throw new Error('No se pudo marcar la bandeja.');
+              }, 'Todos los avisos se han marcado como leídos.')}>Marcar todas como leídas</button>}
+            <button type="button" className="text-rose-300 disabled:opacity-50" disabled={busy}
+              onClick={() => setConfirmDeleteAll(true)}>Borrar todas</button>
+          </div>
         </div>
         <div className="flex rounded-lg bg-slate-900 p-1">
           {(Object.keys(filters) as BandejaListFiltro[]).map(key => (
@@ -226,6 +241,46 @@ export function NotificacionesPopover({
         {cursor && <button type="button" className="w-full py-3 text-sm text-indigo-300" disabled={busy || loading}
           onClick={() => void load(true)}>Cargar más</button>}
       </div>
+      {confirmDeleteAll && (
+        <dialog
+          ref={deleteAllDialog}
+          aria-labelledby="confirm-delete-all-title"
+          aria-describedby="confirm-delete-all-description"
+          onClose={() => setConfirmDeleteAll(false)}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-700 bg-[#111827] p-6 text-slate-100 shadow-2xl backdrop:bg-black/70"
+        >
+          <h2 id="confirm-delete-all-title" className="font-display text-lg font-semibold">
+            ¿Borrar todas las notificaciones?
+          </h2>
+          <p id="confirm-delete-all-description" className="mt-3 text-sm text-slate-300">
+            Se conservarán las solicitudes de acceso a equipos pendientes. Se eliminarán los demás avisos. Esta acción no se puede deshacer.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              className="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800"
+              onClick={() => deleteAllDialog.current?.close()}
+            >
+              Volver
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-600"
+              onClick={() => {
+                deleteAllDialog.current?.close();
+                setConfirmDeleteAll(false);
+                void mutate(async () => {
+                  if ((await notificacionesDeleteAll()).status !== 204) {
+                    throw new Error('No se pudieron borrar las notificaciones.');
+                  }
+                }, 'Bandeja actualizada.');
+              }}
+            >
+              Borrar todas
+            </button>
+          </div>
+        </dialog>
+      )}
     </section>
   );
 }

@@ -8,7 +8,7 @@ using TajamarConnect.Api.Services;
 namespace TajamarConnect.Api.Controllers;
 
 [ApiController]
-public sealed class EquiposController(
+public sealed partial class EquiposController(
     AppDbContext db,
     CampusAuthService authService) : EquiposControllerBase
 {
@@ -22,6 +22,10 @@ public sealed class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         if (user.IdCursosUsuarios <= 0)
         {
@@ -44,7 +48,7 @@ public sealed class EquiposController(
         var maxAllowed = evento.MaxPorGrupo ?? body.MaxMiembros;
         if (body.MaxMiembros < 2 || body.MaxMiembros > maxAllowed)
         {
-            return ProblemResults.BadRequest($"MAX_MIEMBROS debe estar entre 2 y {maxAllowed}.");
+            return ProblemResults.BadRequest($"El aforo máximo del equipo debe estar entre 2 y {maxAllowed}.");
         }
 
         var alreadyConfirmed = await db.MiembrosEquipoHackathons.AnyAsync(
@@ -65,7 +69,7 @@ public sealed class EquiposController(
 
         if (1 + invitedIds.Count > body.MaxMiembros)
         {
-            return ProblemResults.BadRequest("El número de invitados supera el aforo máximo (MAX_MIEMBROS) del equipo.");
+            return ProblemResults.BadRequest("El número de invitados supera el aforo máximo permitido del equipo.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -163,6 +167,15 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+        {
+            if (!user.CanModerate()) return ProblemResults.Conflict("El evento ha finalizado.");
+            // Moderation of archived teams never changes membership or sends invitations.
+            body.MemberIds = null;
+            body.InvitedIds = null;
+        }
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.IdeventoNavigation)
             .Include(eq => eq.MiembrosEquipoHackathons)
@@ -173,15 +186,15 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede editar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede editarlo.");
         }
 
         var maxAllowed = equipo.IdeventoNavigation.MaxPorGrupo ?? body.MaxMiembros;
         if (body.MaxMiembros < 2 || body.MaxMiembros > maxAllowed)
         {
-            return ProblemResults.BadRequest($"MAX_MIEMBROS debe estar entre 2 y {maxAllowed}.");
+            return ProblemResults.BadRequest($"El aforo máximo del equipo debe estar entre 2 y {maxAllowed}.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -238,8 +251,12 @@ public sealed class EquiposController(
             var projectedTotal = remainingConfirmedIds.Count + (desiredInvited.Count - removedPending.Count(r => desiredInvited.Contains(r.Idcursosusuarios)));
             if (remainingConfirmedIds.Count + desiredInvited.Count > body.MaxMiembros)
             {
-                return ProblemResults.Conflict("El total de miembros confirmados e invitaciones supera MAX_MIEMBROS.");
+                return ProblemResults.Conflict("El total de miembros confirmados e invitaciones supera el aforo máximo del equipo.");
             }
+
+            if (await PendingRequests(idEvento).AnyAsync(n => n.Idequipo == idEquipo &&
+                n.IdcursosusuariosEmisor.HasValue && newInvites.Contains(n.IdcursosusuariosEmisor.Value), cancellationToken))
+                return ProblemResults.Conflict("Resuelve la solicitud de acceso antes de invitar a esa persona.");
 
             foreach (var invitedId in newInvites)
             {
@@ -267,7 +284,7 @@ public sealed class EquiposController(
         }
         else if (remainingConfirmedIds.Count > body.MaxMiembros)
         {
-            return ProblemResults.Conflict("MAX_MIEMBROS no puede ser menor que los miembros ya confirmados.");
+            return ProblemResults.Conflict("El aforo máximo no puede ser menor que los miembros ya confirmados.");
         }
 
         equipo.Nombre = body.Nombre.Trim();
@@ -301,6 +318,10 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .Include(eq => eq.Notificaciones)
@@ -311,9 +332,9 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede eliminar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede eliminarlo.");
         }
 
         var nombreEquipo = equipo.Nombre;
@@ -326,6 +347,26 @@ public sealed class EquiposController(
             if (notif.Estado == "pendiente") notif.Estado = "info";
             notif.ModoInteraccion = "simple";
             notif.Tipo = "info";
+        }
+
+        var memberIds = equipo.MiembrosEquipoHackathons
+            .Select(m => m.Idcursosusuarios)
+            .Distinct()
+            .Where(id => id != user.IdCursosUsuarios)
+            .ToList();
+
+        foreach (var memberId in memberIds)
+        {
+            CampusDataMapper.AddNotificacion(
+                db,
+                idDestino: memberId,
+                idEmisor: user.IdCursosUsuarios,
+                modoInteraccion: "simple",
+                tipo: "team_update",
+                titulo: "Equipo eliminado",
+                mensaje: $"El equipo «{nombreEquipo}» ha sido eliminado.",
+                estado: "info",
+                idEvento: idEvento);
         }
 
         db.MiembrosEquipoHackathons.RemoveRange(equipo.MiembrosEquipoHackathons);
@@ -357,6 +398,10 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         if (user.IdCursosUsuarios <= 0)
         {
             return ProblemResults.BadRequest("El usuario no posee una matrícula activa.");
@@ -382,6 +427,15 @@ public sealed class EquiposController(
             return ProblemResults.Conflict("Ya estás confirmado en un equipo para este hackathon.");
         }
 
+        var existingMember = equipo.MiembrosEquipoHackathons
+            .FirstOrDefault(m => m.Idcursosusuarios == user.IdCursosUsuarios);
+
+        if (existingMember is null || existingMember.Estado != "pendiente")
+        {
+            return ProblemResults.Conflict(
+                "Para unirte a un equipo debes tener una invitación pendiente.");
+        }
+
         var confirmedCount = equipo.MiembrosEquipoHackathons.Count(m => m.Estado == "confirmado");
         if (confirmedCount >= equipo.MaxMiembros)
         {
@@ -390,24 +444,7 @@ public sealed class EquiposController(
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var existingMember = equipo.MiembrosEquipoHackathons
-            .FirstOrDefault(m => m.Idcursosusuarios == user.IdCursosUsuarios);
-
-        if (existingMember is not null)
-        {
-            existingMember.Estado = "confirmado";
-        }
-        else
-        {
-            db.MiembrosEquipoHackathons.Add(new MiembrosEquipoHackathon
-            {
-                Idequipo = idEquipo,
-                Idevento = idEvento,
-                Idcursosusuarios = user.IdCursosUsuarios,
-                Estado = "confirmado",
-                FechaCreacion = DateTime.UtcNow
-            });
-        }
+        existingMember.Estado = "confirmado";
 
         await EnsureAsistenciaAsync(idEvento, user.IdCursosUsuarios, cancellationToken);
         await DiscardOtherPendingInvitesAsync(idEvento, user.IdCursosUsuarios, exceptEquipoId: idEquipo, cancellationToken);
@@ -452,6 +489,10 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .FirstOrDefaultAsync(eq => eq.Idequipo == idEquipo && eq.Idevento == idEvento, cancellationToken);
@@ -464,7 +505,7 @@ public sealed class EquiposController(
         if (equipo.Idowner == user.IdCursosUsuarios)
         {
             return ProblemResults.Conflict(
-                "El responsable del equipo (IDOWNER) no puede salir del equipo sin transferir antes la propiedad o eliminar el equipo.");
+                "El responsable del equipo no puede salir sin transferir antes el liderazgo o eliminar el equipo.");
         }
 
         var miembro = equipo.MiembrosEquipoHackathons
@@ -501,6 +542,10 @@ public sealed class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
@@ -547,7 +592,7 @@ public sealed class EquiposController(
             var confirmedCount = equipo.MiembrosEquipoHackathons.Count(m => m.Estado == "confirmado");
             if (confirmedCount >= equipo.MaxMiembros)
             {
-                return ProblemResults.Conflict("El equipo ya ha alcanzado el límite de miembros (MAX_MIEMBROS).");
+                return ProblemResults.Conflict("El equipo ya ha alcanzado su límite de miembros.");
             }
 
             invitacion.Estado = "confirmado";
@@ -623,6 +668,10 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .FirstOrDefaultAsync(eq => eq.Idequipo == idEquipo && eq.Idevento == idEvento, cancellationToken);
@@ -632,9 +681,9 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el responsable del equipo (IDOWNER) puede retirar invitaciones.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede retirar invitaciones.");
         }
 
         var invitacion = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -664,6 +713,10 @@ public sealed class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .FirstOrDefaultAsync(eq => eq.Idequipo == idEquipo && eq.Idevento == idEvento, cancellationToken);
@@ -673,9 +726,9 @@ public sealed class EquiposController(
             return ProblemResults.NotFound("No existe el equipo solicitado.");
         }
 
-        if (equipo.Idowner != user.IdCursosUsuarios)
+        if (equipo.Idowner != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el responsable actual (IDOWNER) puede transferir el liderazgo.");
+            return ProblemResults.Forbidden("Solo el responsable actual del equipo puede transferir el liderazgo.");
         }
 
         var nuevoOwnerMiembro = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -687,6 +740,11 @@ public sealed class EquiposController(
         }
 
         equipo.Idowner = body.NuevoOwnerIdCursosUsuarios;
+        foreach (var request in await PendingRequests(idEvento).Where(n => n.Idequipo == idEquipo).ToListAsync(cancellationToken))
+        {
+            request.IdcursosusuariosDestino = equipo.Idowner;
+            request.Leida = false;
+        }
 
         CampusDataMapper.AddNotificacion(
             db,
@@ -695,7 +753,7 @@ public sealed class EquiposController(
             modoInteraccion: "simple",
             tipo: "team_update",
             titulo: $"Eres el nuevo responsable de «{equipo.Nombre}»",
-            mensaje: $"{user.Nombre} te ha transferido la responsabilidad (IDOWNER) del equipo «{equipo.Nombre}».",
+            mensaje: $"{user.Nombre} te ha transferido el liderazgo del equipo «{equipo.Nombre}».",
             estado: "info",
             idEvento: idEvento,
             idEquipo: idEquipo);
@@ -705,7 +763,7 @@ public sealed class EquiposController(
             user.IdCursosUsuarios,
             categoria: "event",
             titulo: $"Has transferido el liderazgo de «{equipo.Nombre}»",
-            detalle: $"Nuevo responsable: IDCURSOSUSUARIOS #{body.NuevoOwnerIdCursosUsuarios}",
+            detalle: "El nuevo responsable ya puede gestionar el equipo.",
             etiquetaEstado: "Transferido",
             tono: "info");
 
@@ -748,6 +806,13 @@ public sealed class EquiposController(
         int? exceptEquipoId,
         CancellationToken cancellationToken)
     {
+        foreach (var request in await PendingRequests(idEvento)
+            .Where(n => n.IdcursosusuariosEmisor == idCursosUsuarios).ToListAsync(cancellationToken))
+        {
+            request.Estado = "info";
+            request.ModoInteraccion = "simple";
+        }
+
         var otherPendings = await db.MiembrosEquipoHackathons
             .Where(m =>
                 m.Idevento == idEvento &&

@@ -31,6 +31,7 @@ public sealed class NotificacionesController(
 
         var items = await db.Notificaciones
             .AsNoTracking()
+            .Include(n => n.IdeventoNavigation).Include(n => n.IdtrayectoNavigation)
             .Include(n => n.IdcursosusuariosEmisorNavigation)
                 .ThenInclude(cu => cu!.IdusuarioNavigation)
             .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios)
@@ -57,6 +58,7 @@ public sealed class NotificacionesController(
         }
 
         var notif = await db.Notificaciones
+            .Include(n => n.IdeventoNavigation).Include(n => n.IdtrayectoNavigation)
             .Include(n => n.IdcursosusuariosEmisorNavigation)
                 .ThenInclude(cu => cu!.IdusuarioNavigation)
             .FirstOrDefaultAsync(
@@ -117,7 +119,9 @@ public sealed class NotificacionesController(
         var notif = await db.Notificaciones
             .FirstOrDefaultAsync(
                 n => n.Idnotificacion == idNotificacion &&
-                     n.IdcursosusuariosDestino == user.IdCursosUsuarios,
+                     n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                !(n.Tipo == "team_update" && n.Estado == "pendiente" && n.IdeventoNavigation != null &&
+                  (n.IdeventoNavigation.FechaHoraFin ?? n.IdeventoNavigation.FechaHora) > DateTime.UtcNow),
                 cancellationToken);
 
         if (notif is null)
@@ -127,6 +131,30 @@ public sealed class NotificacionesController(
 
         db.Notificaciones.Remove(notif);
         await db.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
+
+    public override async Task<IActionResult> Notificaciones_DeleteAll(
+        CancellationToken cancellationToken = default)
+    {
+        var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
+        if (user is null)
+        {
+            return ProblemResults.Unauthorized();
+        }
+
+        var items = await db.Notificaciones
+            .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                !(n.Tipo == "team_update" && n.Estado == "pendiente" && n.IdeventoNavigation != null &&
+                  (n.IdeventoNavigation.FechaHoraFin ?? n.IdeventoNavigation.FechaHora) > DateTime.UtcNow))
+            .ToListAsync(cancellationToken);
+
+        if (items.Count > 0)
+        {
+            db.Notificaciones.RemoveRange(items);
+            await db.SaveChangesAsync(cancellationToken);
+        }
 
         return NoContent();
     }

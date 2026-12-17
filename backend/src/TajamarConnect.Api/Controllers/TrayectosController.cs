@@ -95,6 +95,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (body.IdEvento is int linked && await ParticipationWindow.EventEnded(db, linked, cancellationToken))
+            return ProblemResults.Conflict("No puedes vincular un viaje a un evento finalizado.");
+
+
         if (user.IdCursosUsuarios <= 0)
         {
             return ProblemResults.BadRequest("El usuario no posee una matrícula activa para publicar trayectos.");
@@ -102,20 +106,17 @@ public sealed class TrayectosController(
 
         if (body.TieneVuelta && (body.FechaHoraVuelta is null || body.FechaHoraVuelta.Value <= body.FechaHora))
         {
-            return ProblemResults.BadRequest("Si TIENE_VUELTA = 1, FECHA_HORA_VUELTA es obligatoria y debe ser posterior a FECHA_HORA.");
+            return ProblemResults.BadRequest("Si el trayecto incluye vuelta, la fecha y hora de vuelta es obligatoria y debe ser posterior a la ida.");
         }
 
         if (body.PlazasTotales < 1)
         {
-            return ProblemResults.BadRequest("PLAZAS_TOTALES debe ser al menos 1.");
+            return ProblemResults.BadRequest("El número de plazas debe ser al menos 1.");
         }
 
         var trayecto = new Trayecto
         {
             Idconductor = user.IdCursosUsuarios,
-            Idevento = body.IdEvento,
-            Origen = body.Origen.Trim(),
-            Destino = body.Destino.Trim(),
             FechaHora = CampusDataMapper.ToUtcDateTime(body.FechaHora),
             TieneVuelta = body.TieneVuelta,
             FechaHoraVuelta = body.TieneVuelta ? CampusDataMapper.ToUtcDateTime(body.FechaHoraVuelta) : null,
@@ -124,6 +125,59 @@ public sealed class TrayectosController(
             ObservacionesConductor = body.ObservacionesConductor.Trim(),
             FechaCreacion = DateTime.UtcNow
         };
+
+        if (body.IdEvento is int eventId && !await db.Eventos.AnyAsync(e => e.Idevento == eventId, cancellationToken))
+            return ProblemResults.BadRequest("El evento seleccionado ya no existe.");
+
+        var locationError = RideLocation.Apply(trayecto, body.IdEvento,
+            new(body.Origen.Trim(), body.OrigenLatitud, body.OrigenLongitud),
+            new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: true);
+        if (locationError is not null) return ProblemResults.BadRequest(locationError);
+
+        if (body.Recurrencia is { } rule)
+        {
+            if (body.IdEvento.HasValue || body.PlazasTotales > 8 || trayecto.OrigenLatitud is null ||
+                trayecto.DestinoLatitud is null)
+                return ProblemResults.BadRequest("La serie requiere dos puntos confirmados, sin evento y de 1 a 8 plazas.");
+
+            List<(DateTime Start, DateTime? End)> dates;
+            try
+            {
+                dates = RideSchedule.Expand(rule, body.FechaHora.DateTime,
+                    body.TieneVuelta ? body.FechaHoraVuelta?.DateTime : null, DateTime.UtcNow);
+            }
+            catch (ArgumentException ex)
+            {
+                return ProblemResults.BadRequest(ex.Message);
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+            // Serialize attempts with the same publication key, including concurrent retries.
+            var resource = $"trayectos:{rule.IdSerie:D}";
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"DECLARE @rc int; EXEC @rc = sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction'; IF @rc < 0 THROW 51000, 'Series lock failed', 1;",
+                cancellationToken);
+            if (await db.Trayectos.AnyAsync(t => t.IdSerie == rule.IdSerie, cancellationToken))
+                return ProblemResults.Conflict("Esta serie ya está publicada. Actualiza el listado.");
+
+            trayecto.IdSerie = rule.IdSerie;
+            foreach (var date in dates)
+            {
+                var ride = (Trayecto)db.Entry(trayecto).CurrentValues.ToObject();
+                ride.FechaHora = date.Start;
+                ride.FechaHoraVuelta = date.End;
+                db.Trayectos.Add(ride);
+            }
+            CampusDataMapper.AddActividad(db, user.IdCursosUsuarios, categoria: "ride",
+                titulo: $"Has publicado {dates.Count} trayectos",
+                detalle: $"{trayecto.Origen} → {trayecto.Destino}",
+                etiquetaEstado: "Conductor", tono: "success");
+            await db.SaveChangesAsync(cancellationToken);
+            var first = await CampusDataMapper.QueryTrayectosCompletos(db).AsNoTracking()
+                .Where(t => t.IdSerie == rule.IdSerie).OrderBy(t => t.FechaHora).FirstAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, CampusDataMapper.ToTrayectoDto(first));
+        }
 
         db.Trayectos.Add(trayecto);
 
@@ -156,6 +210,13 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (body.IdEvento is int linked && await ParticipationWindow.EventEnded(db, linked, cancellationToken)
+            && !await db.Trayectos.AnyAsync(t => t.Idtrayecto == idTrayecto && t.Idevento == linked, cancellationToken))
+            return ProblemResults.Conflict("No puedes vincular un viaje a un evento finalizado.");
+        if (!user.CanModerate() && await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)
             .FirstOrDefaultAsync(t => t.Idtrayecto == idTrayecto, cancellationToken);
@@ -165,28 +226,39 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede modificar el trayecto.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede modificarlo.");
         }
 
         if (body.TieneVuelta && (body.FechaHoraVuelta is null || body.FechaHoraVuelta.Value <= body.FechaHora))
         {
-            return ProblemResults.BadRequest("Si TIENE_VUELTA = 1, FECHA_HORA_VUELTA es obligatoria y debe ser posterior a FECHA_HORA.");
+            return ProblemResults.BadRequest("Si el trayecto incluye vuelta, la fecha y hora de vuelta es obligatoria y debe ser posterior a la ida.");
         }
 
         var acceptedCount = trayecto.SolicitudesTrayectos.Count(s => s.Estado == "aceptada");
         if (body.PlazasTotales < acceptedCount)
         {
-            return ProblemResults.Conflict($"PLAZAS_TOTALES ({body.PlazasTotales}) no puede ser menor que las solicitudes ya aceptadas ({acceptedCount}).");
+            return ProblemResults.Conflict($"El número de plazas ({body.PlazasTotales}) no puede ser menor que las solicitudes ya aceptadas ({acceptedCount}).");
         }
 
-        trayecto.Idevento = body.IdEvento;
-        trayecto.Origen = body.Origen.Trim();
-        trayecto.Destino = body.Destino.Trim();
-        trayecto.FechaHora = CampusDataMapper.ToUtcDateTime(body.FechaHora);
+        if (body.IdEvento is int eventId && !await db.Eventos.AnyAsync(e => e.Idevento == eventId, cancellationToken))
+            return ProblemResults.BadRequest("El evento seleccionado ya no existe.");
+
+        var locationError = RideLocation.Apply(trayecto, body.IdEvento,
+            new(body.Origen.Trim(), body.OrigenLatitud, body.OrigenLongitud),
+            new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: false);
+        if (locationError is not null) return ProblemResults.BadRequest(locationError);
+
+        var start = trayecto.IdSerie.HasValue ? RideSchedule.ToUtc(body.FechaHora.DateTime)
+            : CampusDataMapper.ToUtcDateTime(body.FechaHora);
+        var end = body.TieneVuelta && body.FechaHoraVuelta is { } back
+            ? (trayecto.IdSerie.HasValue ? RideSchedule.ToUtc(back.DateTime) : back.UtcDateTime) : (DateTime?)null;
+        if (!start.HasValue || (body.TieneVuelta && (!end.HasValue || end <= start)))
+            return ProblemResults.BadRequest("Comprueba las horas de salida y vuelta.");
+        trayecto.FechaHora = start.Value;
         trayecto.TieneVuelta = body.TieneVuelta;
-        trayecto.FechaHoraVuelta = body.TieneVuelta ? CampusDataMapper.ToUtcDateTime(body.FechaHoraVuelta) : null;
+        trayecto.FechaHoraVuelta = end;
         trayecto.PlazasTotales = body.PlazasTotales;
         trayecto.DividirGastos = body.DividirGastos;
         trayecto.ObservacionesConductor = body.ObservacionesConductor.Trim();
@@ -234,6 +306,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)
             .Include(t => t.Notificaciones)
@@ -244,9 +320,9 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede cancelar o eliminar el trayecto.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede cancelarlo o eliminarlo.");
         }
 
         var pasajerosAfectados = trayecto.SolicitudesTrayectos
@@ -306,6 +382,10 @@ public sealed class TrayectosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
 
         if (user.IdCursosUsuarios <= 0)
         {
@@ -392,6 +472,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Idtrayecto == idTrayecto, cancellationToken);
@@ -452,6 +536,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)
             .FirstOrDefaultAsync(t => t.Idtrayecto == idTrayecto, cancellationToken);
@@ -461,9 +549,9 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede aceptar o rechazar solicitudes.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede aceptar o rechazar solicitudes.");
         }
 
         var solicitud = trayecto.SolicitudesTrayectos
@@ -478,7 +566,7 @@ public sealed class TrayectosController(
         {
             var current = await db.Notificaciones
                 .Where(n => n.Idtrayecto == idTrayecto && n.Tipo == "ride_request" &&
-                    n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                    n.IdcursosusuariosDestino == trayecto.Idconductor &&
                     n.IdcursosusuariosEmisor == solicitud.Idpasajero &&
                     n.Estado == "pendiente" && n.ModoInteraccion == "interactiva")
                 .MaxAsync(n => (int?)n.Idnotificacion, cancellationToken);

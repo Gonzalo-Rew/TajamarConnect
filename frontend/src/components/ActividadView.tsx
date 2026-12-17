@@ -1,11 +1,14 @@
+import { CalendarCheck as SectionIcon } from 'lucide-react';
+import { MyPlans } from './MyPlans';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Calendar, Car, Loader2, RefreshCw, User } from 'lucide-react';
 import { actividadList } from '../api/generated/api';
 import type { ActividadCategoria, HistorialActividadDto } from '../api/generated/models';
 
 interface ActividadViewProps {
-  onNavigateToEvents: () => void;
-  onNavigateToRides: () => void;
+  enrollment: number;
+  onNavigateToEvents: (id?: number) => void;
+  onNavigateToRides: (id?: number) => void;
 }
 
 type CategoryFilter = 'all' | ActividadCategoria;
@@ -49,6 +52,7 @@ function getCategoryIcon(category: ActividadCategoria) {
 }
 
 export function ActividadView({
+  enrollment,
   onNavigateToEvents,
   onNavigateToRides,
 }: ActividadViewProps) {
@@ -82,24 +86,32 @@ export function ActividadView({
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 section-heading">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
-            Actividad del Perfil
+            <SectionIcon aria-hidden="true" />
+            Mi actividad
           </h1>
           <p className="text-sm text-slate-400">
-            Historial de eventos creados o confirmados, trayectos publicados y solicitudes de plaza.
+            Consulta tus inscripciones, tus plazas y los viajes que conduces.
           </p>
         </div>
 
+      </div>
+
+      <MyPlans enrollment={enrollment} openEvent={onNavigateToEvents} openRide={onNavigateToRides} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">Historial de actividad</h2>
         <div
           role="group"
-          aria-label="Filtrar actividad"
-          className="flex items-center gap-1 p-1 bg-[#111827] border border-slate-800 rounded-lg w-fit"
+          aria-label="Filtrar historial"
+          className="flex flex-wrap items-center gap-1 p-1 bg-[#111827] border border-slate-800 rounded-lg w-fit"
         >
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.id}
+              aria-pressed={categoryFilter === tab.id}
               type="button"
               onClick={() => setCategoryFilter(tab.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -148,14 +160,14 @@ export function ActividadView({
           <div className="flex items-center justify-center gap-3">
             <button
               type="button"
-              onClick={onNavigateToEvents}
+              onClick={() => onNavigateToEvents()}
               className="px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors cursor-pointer"
             >
               Explorar Eventos
             </button>
             <button
               type="button"
-              onClick={onNavigateToRides}
+              onClick={() => onNavigateToRides()}
               className="px-4 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
             >
               Ver Trayectos

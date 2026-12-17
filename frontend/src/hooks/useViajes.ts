@@ -37,6 +37,7 @@ interface UseViajesReturn {
   eventsError: string | null;
   usersError: string | null;
   mutationError: string | null;
+  clearMutationError: () => void;
 
   // Filters
   filter: RideFilter;
@@ -50,7 +51,7 @@ interface UseViajesReturn {
   filteredRides: RideTrip[];
 
   // Mutations
-  createRide: (data: RidePayload) => Promise<void>;
+  createRide: (data: RidePayload, rule?: CreateTrayectoRequestDto['recurrencia']) => Promise<number>;
   updateRide: (rideId: string, data: RidePayload) => Promise<void>;
   deleteRide: (rideId: string) => Promise<void>;
   requestSeat: (rideId: string) => Promise<void>;
@@ -63,7 +64,7 @@ interface UseViajesReturn {
   getEventTitle: (eventId: string) => string | undefined;
 }
 
-export function useViajes(currentUserId: string | null): UseViajesReturn {
+export function useViajes(currentUserId: string | null, initialEventFilter?: number): UseViajesReturn {
   // Raw data from API
   const [rawRides, setRawRides] = useState<TrayectoDto[]>([]);
   const [events, setEvents] = useState<EventoDto[]>([]);
@@ -83,7 +84,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
 
   // Filters
   const [filter, setFilter] = useState<RideFilter>('all');
-  const [eventFilter, setEventFilter] = useState<string>('all');
+  const [eventFilter, setEventFilter] = useState(initialEventFilter?.toString() ?? 'all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Build lookup maps
@@ -119,6 +120,9 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
 
       return {
         id: String(trayecto.idTrayecto),
+        idSerie: trayecto.idSerie,
+        departure: trayecto.fechaHora,
+        returnAt: trayecto.fechaHoraVuelta,
         idTrayecto: trayecto.idTrayecto,
         driverId: String(trayecto.idConductor),
         idUsuarioConductor: trayecto.idUsuarioConductor ?? null,
@@ -131,6 +135,10 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
         eventTitle: trayecto.tituloEvento ?? null,
         origen: trayecto.origen,
         destino: trayecto.destino,
+        origenLatitud: trayecto.origenLatitud ?? undefined,
+        origenLongitud: trayecto.origenLongitud ?? undefined,
+        destinoLatitud: trayecto.destinoLatitud ?? undefined,
+        destinoLongitud: trayecto.destinoLongitud ?? undefined,
         date: extractDate(trayecto.fechaHora),
         time: extractTime(trayecto.fechaHora),
         hasReturn: trayecto.tieneVuelta,
@@ -156,7 +164,11 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
       if (filter === 'split' && !ride.splitExpenses) return false;
       if (filter === 'roundtrip' && !ride.hasReturn) return false;
       if (filter === 'mine' && !isDriver && !isPassenger) return false;
-      if (eventFilter !== 'all' && ride.eventId !== eventFilter) return false;
+      if (eventFilter === 'none') {
+        if (ride.eventId) return false;
+      } else if (eventFilter !== 'all' && ride.eventId !== eventFilter) {
+        return false;
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -180,14 +192,8 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
     setIsLoadingRides(true);
     setRidesError(null);
     try {
-      const params: { disponibles?: boolean; dividirGastos?: boolean; mios?: boolean; idEvento?: number; q?: string } = {};
-      if (filter === 'available') params.disponibles = true;
-      if (filter === 'split') params.dividirGastos = true;
-      if (filter === 'mine') params.mios = true;
-      if (eventFilter !== 'all') params.idEvento = Number(eventFilter);
-      if (searchQuery.trim()) params.q = searchQuery.trim();
-
-      const response = await trayectosList(params);
+      // Keep every date in a series available even when the visible list is filtered.
+      const response = await trayectosList();
       if (response.status === 200) {
         setRawRides(response.data);
       } else {
@@ -199,7 +205,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
     } finally {
       setIsLoadingRides(false);
     }
-  }, [filter, eventFilter, searchQuery]);
+  }, []);
 
   const fetchEvents = useCallback(async () => {
     setIsLoadingEvents(true);
@@ -279,13 +285,18 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
   }, [mutationError]);
 
   // Mutations
-  const createRide = useCallback(async (data: RidePayload) => {
+  const createRide = useCallback(async (data: RidePayload, rule?: CreateTrayectoRequestDto['recurrencia']) => {
     if (!currentUserId) throw new Error('Usuario no autenticado');
 
     const payload: CreateTrayectoRequestDto = {
+      recurrencia: rule,
       idEvento: data.eventId ? Number(data.eventId) : null,
       origen: data.origen,
       destino: data.destino,
+      origenLatitud: data.origenLatitud,
+      origenLongitud: data.origenLongitud,
+      destinoLatitud: data.destinoLatitud,
+      destinoLongitud: data.destinoLongitud,
       fechaHora: combineDateTime(data.date, data.time),
       tieneVuelta: data.hasReturn,
       fechaHoraVuelta: data.hasReturn && data.returnDate && data.returnTime
@@ -296,11 +307,13 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
       observacionesConductor: data.driverObservations,
     };
 
-    await handleMutation<TrayectoDto>(
+    const created = await handleMutation<TrayectoDto>(
       () => trayectosCreate(payload),
       'Error al crear trayecto'
     );
-    await fetchRides(); // Refresh after mutation
+    if (rule) await fetchRides();
+    else setRawRides(current => [created, ...current.filter(ride => ride.idTrayecto !== created.idTrayecto)]);
+    return created.idTrayecto;
   }, [currentUserId, handleMutation, fetchRides]);
 
   const updateRide = useCallback(async (rideId: string, data: RidePayload) => {
@@ -308,6 +321,10 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
       idEvento: data.eventId ? Number(data.eventId) : null,
       origen: data.origen,
       destino: data.destino,
+      origenLatitud: data.origenLatitud,
+      origenLongitud: data.origenLongitud,
+      destinoLatitud: data.destinoLatitud,
+      destinoLongitud: data.destinoLongitud,
       fechaHora: combineDateTime(data.date, data.time),
       tieneVuelta: data.hasReturn,
       fechaHoraVuelta: data.hasReturn && data.returnDate && data.returnTime
@@ -318,12 +335,12 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
       observacionesConductor: data.driverObservations,
     };
 
-    await handleMutation<TrayectoDto>(
+    const updated = await handleMutation<TrayectoDto>(
       () => trayectosUpdate(Number(rideId), payload),
       'Error al actualizar trayecto'
     );
-    await fetchRides();
-  }, [handleMutation, fetchRides]);
+    setRawRides(current => current.map(ride => ride.idTrayecto === updated.idTrayecto ? updated : ride));
+  }, [handleMutation]);
 
   const deleteRide = useCallback(async (rideId: string) => {
     await handleMutation<void>(
@@ -382,6 +399,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
     eventsError,
     usersError,
     mutationError,
+    clearMutationError: () => setMutationError(null),
     // Filters
     filter,
     setFilter,

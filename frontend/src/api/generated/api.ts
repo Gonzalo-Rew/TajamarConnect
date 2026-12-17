@@ -319,6 +319,268 @@ export const perfilUpdate = async (updatePerfilRequestDto: UpdatePerfilRequestDt
 
 
 /**
+ * @summary Actualiza observaciones y vehículo de otra matrícula como profesor o administrador
+ */
+export type perfilModerateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type perfilModerateResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type perfilModerateResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type perfilModerateResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type perfilModerateResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type perfilModerateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type perfilModerateResponseSuccess = (perfilModerateResponse204) & {
+  headers: Headers;
+};
+export type perfilModerateResponseError = (perfilModerateResponse400 | perfilModerateResponse401 | perfilModerateResponse403 | perfilModerateResponse404 | perfilModerateResponse409) & {
+  headers: Headers;
+};
+
+export type perfilModerateResponse = (perfilModerateResponseSuccess | perfilModerateResponseError)
+
+export const getPerfilModerateUrl = (idCursosUsuarios: number,) => {
+
+
+  
+
+  return `/api/perfil/${idCursosUsuarios}`
+}
+
+export const perfilModerate = async (idCursosUsuarios: number,
+    updatePerfilRequestDto: UpdatePerfilRequestDto, options?: RequestInit): Promise<perfilModerateResponse> => {
+  
+  return customFetch<perfilModerateResponse>(getPerfilModerateUrl(idCursosUsuarios),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updatePerfilRequestDto,)
+  }
+);}
+
+
+
+/**
+ * @summary Lista solicitudes pendientes propias o gestionadas del evento
+ */
+export type equiposListRequestsResponse200 = {
+  data: NotificacionDto[]
+  status: 200
+}
+
+export type equiposListRequestsResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposListRequestsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposListRequestsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposListRequestsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposListRequestsResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposListRequestsResponseSuccess = (equiposListRequestsResponse200) & {
+  headers: Headers;
+};
+export type equiposListRequestsResponseError = (equiposListRequestsResponse400 | equiposListRequestsResponse401 | equiposListRequestsResponse403 | equiposListRequestsResponse404 | equiposListRequestsResponse409) & {
+  headers: Headers;
+};
+
+export type equiposListRequestsResponse = (equiposListRequestsResponseSuccess | equiposListRequestsResponseError)
+
+export const getEquiposListRequestsUrl = (idEvento: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/solicitudes-equipo`
+}
+
+export const equiposListRequests = async (idEvento: number, options?: RequestInit): Promise<equiposListRequestsResponse> => {
+  
+  return customFetch<equiposListRequestsResponse>(getEquiposListRequestsUrl(idEvento),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Solicita acceso al responsable del equipo
+ */
+export type equiposRequestAccessResponse204 = {
+  data: void
+  status: 204
+}
+
+export type equiposRequestAccessResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposRequestAccessResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposRequestAccessResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposRequestAccessResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposRequestAccessResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposRequestAccessResponseSuccess = (equiposRequestAccessResponse204) & {
+  headers: Headers;
+};
+export type equiposRequestAccessResponseError = (equiposRequestAccessResponse400 | equiposRequestAccessResponse401 | equiposRequestAccessResponse403 | equiposRequestAccessResponse404 | equiposRequestAccessResponse409) & {
+  headers: Headers;
+};
+
+export type equiposRequestAccessResponse = (equiposRequestAccessResponseSuccess | equiposRequestAccessResponseError)
+
+export const getEquiposRequestAccessUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/solicitudes`
+}
+
+export const equiposRequestAccess = async (idEvento: number,
+    idEquipo: number, options?: RequestInit): Promise<equiposRequestAccessResponse> => {
+  
+  return customFetch<equiposRequestAccessResponse>(getEquiposRequestAccessUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Responsable o moderador resuelve una solicitud mediante idNotificacion obligatorio
+ */
+export type equiposRespondRequestResponse204 = {
+  data: void
+  status: 204
+}
+
+export type equiposRespondRequestResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type equiposRespondRequestResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equiposRespondRequestResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equiposRespondRequestResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type equiposRespondRequestResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+    
+export type equiposRespondRequestResponseSuccess = (equiposRespondRequestResponse204) & {
+  headers: Headers;
+};
+export type equiposRespondRequestResponseError = (equiposRespondRequestResponse400 | equiposRespondRequestResponse401 | equiposRespondRequestResponse403 | equiposRespondRequestResponse404 | equiposRespondRequestResponse409) & {
+  headers: Headers;
+};
+
+export type equiposRespondRequestResponse = (equiposRespondRequestResponseSuccess | equiposRespondRequestResponseError)
+
+export const getEquiposRespondRequestUrl = (idEvento: number,
+    idEquipo: number,) => {
+
+
+  
+
+  return `/api/eventos/${idEvento}/equipos/${idEquipo}/solicitudes/responder`
+}
+
+export const equiposRespondRequest = async (idEvento: number,
+    idEquipo: number,
+    respondInvitationRequestDto: RespondInvitationRequestDto, options?: RequestInit): Promise<equiposRespondRequestResponse> => {
+  
+  return customFetch<equiposRespondRequestResponse>(getEquiposRespondRequestUrl(idEvento,idEquipo),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      respondInvitationRequestDto,)
+  }
+);}
+
+
+
+/**
  * @summary Devuelve las categorías predefinidas con ACTIVA = 1
  */
 export type categoriasListResponse200 = {
@@ -412,6 +674,7 @@ export const eventosList = async (params?: EventosListParams, options?: RequestI
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Crea un evento abierto o un hackathon sin inscribir al creador
  */
 export type eventosCreateResponse201 = {
@@ -428,11 +691,16 @@ export type eventosCreateResponse401 = {
   data: UnauthorizedResponse
   status: 401
 }
+
+export type eventosCreateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type eventosCreateResponseSuccess = (eventosCreateResponse201) & {
   headers: Headers;
 };
-export type eventosCreateResponseError = (eventosCreateResponse400 | eventosCreateResponse401) & {
+export type eventosCreateResponseError = (eventosCreateResponse400 | eventosCreateResponse401 | eventosCreateResponse409) & {
   headers: Headers;
 };
 
@@ -504,7 +772,8 @@ export const eventosGetById = async (idEvento: number, options?: RequestInit): P
 
 
 /**
- * @summary Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Edita un evento (organizador o moderador) y notifica a los asistentes
  */
 export type eventosUpdateResponse200 = {
   data: EventoDetalleDto
@@ -530,11 +799,16 @@ export type eventosUpdateResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type eventosUpdateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type eventosUpdateResponseSuccess = (eventosUpdateResponse200) & {
   headers: Headers;
 };
-export type eventosUpdateResponseError = (eventosUpdateResponse400 | eventosUpdateResponse401 | eventosUpdateResponse403 | eventosUpdateResponse404) & {
+export type eventosUpdateResponseError = (eventosUpdateResponse400 | eventosUpdateResponse401 | eventosUpdateResponse403 | eventosUpdateResponse404 | eventosUpdateResponse409) & {
   headers: Headers;
 };
 
@@ -564,7 +838,8 @@ export const eventosUpdate = async (idEvento: number,
 
 
 /**
- * @summary Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Elimina un evento en transacción, elimina sus trayectos y solicitudes y notifica a los inscritos
  */
 export type eventosDeleteResponse204 = {
   data: void
@@ -585,11 +860,16 @@ export type eventosDeleteResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type eventosDeleteResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type eventosDeleteResponseSuccess = (eventosDeleteResponse204) & {
   headers: Headers;
 };
-export type eventosDeleteResponseError = (eventosDeleteResponse401 | eventosDeleteResponse403 | eventosDeleteResponse404) & {
+export type eventosDeleteResponseError = (eventosDeleteResponse401 | eventosDeleteResponse403 | eventosDeleteResponse404 | eventosDeleteResponse409) & {
   headers: Headers;
 };
 
@@ -617,6 +897,7 @@ export const eventosDelete = async (idEvento: number, options?: RequestInit): Pr
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Inscribe al IDCURSOSUSUARIOS autenticado en el evento
  */
 export type eventosAttendResponse200 = {
@@ -670,6 +951,7 @@ export const eventosAttend = async (idEvento: number, options?: RequestInit): Pr
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Cancela asistencia al evento (bloquea con 409 si es IDOWNER de un equipo en ese hackathon)
  */
 export type eventosCancelAttendanceResponse204 = {
@@ -723,6 +1005,7 @@ export const eventosCancelAttendance = async (idEvento: number, options?: Reques
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Crea un equipo en un hackathon, confirma al creador e invita a usuarios pendientes
  */
 export type equiposCreateResponse201 = {
@@ -783,7 +1066,8 @@ export const equiposCreate = async (idEvento: number,
 
 
 /**
- * @summary Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (responsable o moderador)
  */
 export type equiposUpdateResponse200 = {
   data: EquipoHackathonDto
@@ -850,7 +1134,8 @@ export const equiposUpdate = async (idEvento: number,
 
 
 /**
- * @summary Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Elimina el equipo (responsable o moderador), avisa a sus miembros y desactiva sus avisos pendientes
  */
 export type equiposDeleteResponse204 = {
   data: void
@@ -871,11 +1156,16 @@ export type equiposDeleteResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type equiposDeleteResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type equiposDeleteResponseSuccess = (equiposDeleteResponse204) & {
   headers: Headers;
 };
-export type equiposDeleteResponseError = (equiposDeleteResponse401 | equiposDeleteResponse403 | equiposDeleteResponse404) & {
+export type equiposDeleteResponseError = (equiposDeleteResponse401 | equiposDeleteResponse403 | equiposDeleteResponse404 | equiposDeleteResponse409) & {
   headers: Headers;
 };
 
@@ -905,7 +1195,8 @@ export const equiposDelete = async (idEvento: number,
 
 
 /**
- * @summary Une directamente al usuario autenticado al equipo si hay plazas libres
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
  */
 export type equiposJoinResponse200 = {
   data: EquipoHackathonDto
@@ -960,6 +1251,7 @@ export const equiposJoin = async (idEvento: number,
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Permite salir del equipo (bloqueado con 409 si el usuario actual es IDOWNER)
  */
 export type equiposLeaveResponse204 = {
@@ -1015,6 +1307,7 @@ export const equiposLeave = async (idEvento: number,
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Acepta o rechaza una invitación pendiente al equipo
  */
 export type equiposRespondInvitationResponse200 = {
@@ -1077,7 +1370,8 @@ export const equiposRespondInvitation = async (idEvento: number,
 
 
 /**
- * @summary Retira una invitación pendiente concreta (solo IDOWNER)
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Retira una invitación pendiente concreta (responsable o moderador)
  */
 export type equiposCancelInvitationResponse204 = {
   data: void
@@ -1098,11 +1392,16 @@ export type equiposCancelInvitationResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type equiposCancelInvitationResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type equiposCancelInvitationResponseSuccess = (equiposCancelInvitationResponse204) & {
   headers: Headers;
 };
-export type equiposCancelInvitationResponseError = (equiposCancelInvitationResponse401 | equiposCancelInvitationResponse403 | equiposCancelInvitationResponse404) & {
+export type equiposCancelInvitationResponseError = (equiposCancelInvitationResponse401 | equiposCancelInvitationResponse403 | equiposCancelInvitationResponse404 | equiposCancelInvitationResponse409) & {
   headers: Headers;
 };
 
@@ -1134,7 +1433,8 @@ export const equiposCancelInvitation = async (idEvento: number,
 
 
 /**
- * @summary Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Transfiere IDOWNER a otro miembro confirmado (responsable o moderador)
  */
 export type equiposTransferOwnerResponse200 = {
   data: EquipoHackathonDto
@@ -1160,11 +1460,16 @@ export type equiposTransferOwnerResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type equiposTransferOwnerResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type equiposTransferOwnerResponseSuccess = (equiposTransferOwnerResponse200) & {
   headers: Headers;
 };
-export type equiposTransferOwnerResponseError = (equiposTransferOwnerResponse400 | equiposTransferOwnerResponse401 | equiposTransferOwnerResponse403 | equiposTransferOwnerResponse404) & {
+export type equiposTransferOwnerResponseError = (equiposTransferOwnerResponse400 | equiposTransferOwnerResponse401 | equiposTransferOwnerResponse403 | equiposTransferOwnerResponse404 | equiposTransferOwnerResponse409) & {
   headers: Headers;
 };
 
@@ -1311,6 +1616,7 @@ export const trayectosList = async (params?: TrayectosListParams, options?: Requ
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Publica un nuevo trayecto compartido
  */
 export type trayectosCreateResponse201 = {
@@ -1327,11 +1633,16 @@ export type trayectosCreateResponse401 = {
   data: UnauthorizedResponse
   status: 401
 }
+
+export type trayectosCreateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type trayectosCreateResponseSuccess = (trayectosCreateResponse201) & {
   headers: Headers;
 };
-export type trayectosCreateResponseError = (trayectosCreateResponse400 | trayectosCreateResponse401) & {
+export type trayectosCreateResponseError = (trayectosCreateResponse400 | trayectosCreateResponse401 | trayectosCreateResponse409) & {
   headers: Headers;
 };
 
@@ -1403,7 +1714,8 @@ export const trayectosGetById = async (idTrayecto: number, options?: RequestInit
 
 
 /**
- * @summary Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Modifica el trayecto (conductor o moderador) y notifica a los pasajeros
  */
 export type trayectosUpdateResponse200 = {
   data: TrayectoDto
@@ -1468,7 +1780,8 @@ export const trayectosUpdate = async (idTrayecto: number,
 
 
 /**
- * @summary Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Elimina el trayecto (conductor o moderador) y notifica a los pasajeros
  */
 export type trayectosDeleteResponse204 = {
   data: void
@@ -1489,11 +1802,16 @@ export type trayectosDeleteResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type trayectosDeleteResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type trayectosDeleteResponseSuccess = (trayectosDeleteResponse204) & {
   headers: Headers;
 };
-export type trayectosDeleteResponseError = (trayectosDeleteResponse401 | trayectosDeleteResponse403 | trayectosDeleteResponse404) & {
+export type trayectosDeleteResponseError = (trayectosDeleteResponse401 | trayectosDeleteResponse403 | trayectosDeleteResponse404 | trayectosDeleteResponse409) & {
   headers: Headers;
 };
 
@@ -1521,6 +1839,7 @@ export const trayectosDelete = async (idTrayecto: number, options?: RequestInit)
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Crea una solicitud pendiente para un trayecto y notifica al conductor
  */
 export type trayectosCreateSolicitudResponse201 = {
@@ -1579,6 +1898,7 @@ export const trayectosCreateSolicitud = async (idTrayecto: number, options?: Req
 
 
 /**
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
  * @summary Retira la solicitud propia del pasajero autenticado en el trayecto
  */
 export type trayectosCancelMySolicitudResponse204 = {
@@ -1595,11 +1915,16 @@ export type trayectosCancelMySolicitudResponse404 = {
   data: NotFoundResponse
   status: 404
 }
+
+export type trayectosCancelMySolicitudResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type trayectosCancelMySolicitudResponseSuccess = (trayectosCancelMySolicitudResponse204) & {
   headers: Headers;
 };
-export type trayectosCancelMySolicitudResponseError = (trayectosCancelMySolicitudResponse401 | trayectosCancelMySolicitudResponse404) & {
+export type trayectosCancelMySolicitudResponseError = (trayectosCancelMySolicitudResponse401 | trayectosCancelMySolicitudResponse404 | trayectosCancelMySolicitudResponse409) & {
   headers: Headers;
 };
 
@@ -1627,7 +1952,8 @@ export const trayectosCancelMySolicitud = async (idTrayecto: number, options?: R
 
 
 /**
- * @summary Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+ * Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+ * @summary Acepta o rechaza una solicitud de trayecto (conductor o moderador)
  */
 export type trayectosRespondSolicitudResponse200 = {
   data: SolicitudTrayectoDto
@@ -1784,6 +2110,49 @@ export const notificacionesList = async ( options?: RequestInit): Promise<notifi
   {      
     ...options,
     method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Elimina todas las notificaciones del usuario autenticado
+ */
+export type notificacionesDeleteAllResponse204 = {
+  data: void
+  status: 204
+}
+
+export type notificacionesDeleteAllResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type notificacionesDeleteAllResponseSuccess = (notificacionesDeleteAllResponse204) & {
+  headers: Headers;
+};
+export type notificacionesDeleteAllResponseError = (notificacionesDeleteAllResponse401) & {
+  headers: Headers;
+};
+
+export type notificacionesDeleteAllResponse = (notificacionesDeleteAllResponseSuccess | notificacionesDeleteAllResponseError)
+
+export const getNotificacionesDeleteAllUrl = () => {
+
+
+  
+
+  return `/api/notificaciones`
+}
+
+export const notificacionesDeleteAll = async ( options?: RequestInit): Promise<notificacionesDeleteAllResponse> => {
+  
+  return customFetch<notificacionesDeleteAllResponse>(getNotificacionesDeleteAllUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
     
     
   }

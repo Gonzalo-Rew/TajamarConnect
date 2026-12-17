@@ -93,7 +93,7 @@ public sealed class CampusAuthService(
 
         if (userEntity.Estado != true)
         {
-            return (null, null, "La cuenta del usuario no está activa (ESTADO != 1).", StatusCodes.Status401Unauthorized);
+            return (null, null, "La cuenta del usuario no está activa.", StatusCodes.Status401Unauthorized);
         }
 
         TokenUserCache[token] = (userEntity.Idusuario, DateTimeOffset.UtcNow.AddHours(4));

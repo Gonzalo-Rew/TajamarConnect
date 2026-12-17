@@ -15,6 +15,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddHttpClient<CampusAuthService>();
+builder.Services.AddHttpClient("Locations", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("TajamarConnect/1.0 (+https://github.com/Gonzalo-Rew/TajamarConnect)");
+}).RemoveAllLoggers();
+builder.Services.AddSingleton<LocationSearch>();
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 builder.Services
     .AddControllers()

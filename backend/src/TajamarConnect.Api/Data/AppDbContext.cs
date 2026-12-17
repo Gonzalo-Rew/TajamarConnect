@@ -441,9 +441,24 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<Trayecto>(entity =>
         {
+            entity.Property(e => e.IdSerie).HasColumnName("ID_SERIE");
+            entity.HasIndex(e => e.IdSerie);
             entity.HasKey(e => e.Idtrayecto).HasName("trayectos_idtrayecto_primary");
 
-            entity.ToTable("TRAYECTOS");
+            entity.ToTable("TRAYECTOS", table =>
+            {
+                foreach (var name in new[] { "ORIGEN", "DESTINO" })
+                {
+                    table.HasCheckConstraint($"CK_TRAYECTOS_{name}_COORDENADAS",
+                        $"([{name}_LATITUD] IS NULL AND [{name}_LONGITUD] IS NULL) OR " +
+                        $"([{name}_LATITUD] IS NOT NULL AND [{name}_LONGITUD] IS NOT NULL AND " +
+                        $"[{name}_LATITUD] BETWEEN -90 AND 90 AND [{name}_LONGITUD] BETWEEN -180 AND 180)");
+                }
+            });
+            entity.Property(e => e.OrigenLatitud).HasColumnType("decimal(9,6)").HasColumnName("ORIGEN_LATITUD");
+            entity.Property(e => e.OrigenLongitud).HasColumnType("decimal(9,6)").HasColumnName("ORIGEN_LONGITUD");
+            entity.Property(e => e.DestinoLatitud).HasColumnType("decimal(9,6)").HasColumnName("DESTINO_LATITUD");
+            entity.Property(e => e.DestinoLongitud).HasColumnType("decimal(9,6)").HasColumnName("DESTINO_LONGITUD");
 
             entity.Property(e => e.Idtrayecto).HasColumnName("IDTRAYECTO");
             entity.Property(e => e.Destino)

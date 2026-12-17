@@ -144,6 +144,138 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/perfil/{idCursosUsuarios}:
+    put:
+      tags: [Perfil]
+      summary: Actualiza observaciones y vehículo de otra matrícula como profesor o administrador
+      operationId: Perfil_Moderate
+      parameters:
+        - name: idCursosUsuarios
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePerfilRequestDto'
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/solicitudes-equipo:
+    get:
+      tags: [Equipos]
+      summary: Lista solicitudes pendientes propias o gestionadas del evento
+      operationId: Equipos_ListRequests
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Operación realizada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificacionDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes:
+    post:
+      tags: [Equipos]
+      summary: Solicita acceso al responsable del equipo
+      operationId: Equipos_RequestAccess
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: idEquipo
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes/responder:
+    post:
+      tags: [Equipos]
+      summary: Responsable o moderador resuelve una solicitud mediante idNotificacion obligatorio
+      operationId: Equipos_RespondRequest
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: idEquipo
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondInvitationRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/categorias:
     get:
       tags:
@@ -210,6 +342,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEventoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Evento creado correctamente
@@ -221,6 +354,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}:
     get:
       tags:
@@ -241,7 +376,7 @@ paths:
     put:
       tags:
         - Eventos
-      summary: Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+      summary: Edita un evento (organizador o moderador) y notifica a los asistentes
       operationId: Eventos_Update
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -251,6 +386,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateEventoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Evento actualizado
@@ -266,13 +402,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags:
         - Eventos
-      summary: Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+      summary: Elimina un evento en transacción, elimina sus trayectos y solicitudes y notifica a los inscritos
       operationId: Eventos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Evento eliminado correctamente
@@ -282,6 +421,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/asistencia:
     post:
       tags:
@@ -290,6 +431,7 @@ paths:
       operationId: Eventos_Attend
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Asistencia registrada
@@ -310,6 +452,7 @@ paths:
       operationId: Eventos_CancelAttendance
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Asistencia cancelada
@@ -333,6 +476,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEquipoHackathonRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Equipo creado correctamente
@@ -352,7 +496,7 @@ paths:
     put:
       tags:
         - Equipos
-      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (responsable o moderador)
       operationId: Equipos_Update
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -363,6 +507,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateEquipoHackathonRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Equipo actualizado
@@ -383,11 +528,12 @@ paths:
     delete:
       tags:
         - Equipos
-      summary: Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+      summary: Elimina el equipo (responsable o moderador), avisa a sus miembros y desactiva sus avisos pendientes
       operationId: Equipos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Equipo eliminado
@@ -397,15 +543,18 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/equipos/{idEquipo}/unirse:
     post:
       tags:
         - Equipos
-      summary: Une directamente al usuario autenticado al equipo si hay plazas libres
+      summary: Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
       operationId: Equipos_Join
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Usuario unido al equipo
@@ -428,6 +577,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Salida del equipo completada
@@ -452,6 +602,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RespondInvitationRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Respuesta a invitación procesada
@@ -471,7 +622,7 @@ paths:
     delete:
       tags:
         - Equipos
-      summary: Retira una invitación pendiente concreta (solo IDOWNER)
+      summary: Retira una invitación pendiente concreta (responsable o moderador)
       operationId: Equipos_CancelInvitation
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -482,6 +633,7 @@ paths:
           schema:
             type: integer
             format: int32
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Invitación retirada
@@ -491,11 +643,13 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/equipos/{idEquipo}/owner:
     patch:
       tags:
         - Equipos
-      summary: Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+      summary: Transfiere IDOWNER a otro miembro confirmado (responsable o moderador)
       operationId: Equipos_TransferOwner
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -506,6 +660,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TransferOwnerRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Liderazgo transferido
@@ -521,6 +676,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/ubicaciones:
     get:
       tags:
@@ -617,9 +774,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
-          description: Trayecto publicado
+          description: Trayecto publicado o primera salida de la serie. Un idSerie ya publicado devuelve 409.
           content:
             application/json:
               schema:
@@ -628,6 +786,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}:
     get:
       tags:
@@ -648,7 +808,7 @@ paths:
     put:
       tags:
         - Trayectos
-      summary: Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      summary: Modifica el trayecto (conductor o moderador) y notifica a los pasajeros
       operationId: Trayectos_Update
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
@@ -658,6 +818,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Trayecto actualizado
@@ -678,10 +839,11 @@ paths:
     delete:
       tags:
         - Trayectos
-      summary: Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      summary: Elimina el trayecto (conductor o moderador) y notifica a los pasajeros
       operationId: Trayectos_Delete
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Trayecto eliminado
@@ -691,6 +853,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}/solicitudes:
     post:
       tags:
@@ -699,6 +863,7 @@ paths:
       operationId: Trayectos_CreateSolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Solicitud creada
@@ -722,6 +887,7 @@ paths:
       operationId: Trayectos_CancelMySolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Solicitud retirada
@@ -729,11 +895,13 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}:
     patch:
       tags:
         - Trayectos
-      summary: Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+      summary: Acepta o rechaza una solicitud de trayecto (conductor o moderador)
       operationId: Trayectos_RespondSolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
@@ -749,6 +917,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RespondSolicitudTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Solicitud actualizada
@@ -817,6 +986,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BandejaNotificacionesDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+        - Notificaciones
+      summary: Elimina todas las notificaciones del usuario autenticado
+      operationId: Notificaciones_DeleteAll
+      responses:
+        '204':
+          description: Notificaciones eliminadas
         '401':
           $ref: '#/components/responses/Unauthorized'
   /api/notificaciones/{idNotificacion}/leida:
@@ -1693,6 +1872,12 @@ components:
         - fechaCreacion
         - solicitudes
       properties:
+        idSerie:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          description: Serie de publicación o null para una salida individual.
         idTrayecto:
           type: integer
           format: int32
@@ -1778,6 +1963,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SolicitudTrayectoDto'
+    RecurrenciaTrayectoDto:
+      type: object
+      additionalProperties: false
+      description: Entre 1 y 90 salidas futuras sin evento, en hora de Madrid. Intervalo inclusivo desde fechaHora. Publicación atómica.
+      required: [idSerie, hasta, diasSemana]
+      properties:
+        idSerie:
+          type: string
+          format: uuid
+          description: UUID de publicación generado por el cliente. Reutilizar al reintentar.
+        hasta:
+          type: string
+          format: date
+        diasSemana:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          description: Días ISO de lunes (1) a domingo (7).
     CreateTrayectoRequestDto:
       description: Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
       type: object
@@ -1791,6 +1999,8 @@ components:
         - dividirGastos
         - observacionesConductor
       properties:
+        recurrencia:
+          $ref: '#/components/schemas/RecurrenciaTrayectoDto'
         idEvento:
           type: integer
           format: int32

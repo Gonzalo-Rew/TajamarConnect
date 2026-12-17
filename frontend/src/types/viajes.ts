@@ -10,7 +10,7 @@ export type RideRequestStatus = 'pendiente' | 'aceptada' | 'rechazada';
 export interface RideRequest {
   id: string; // String(idSolicitud)
   idSolicitud: number;
-  passengerId: string; // String(idPasajero) - coincide con idUsuario del backend
+  passengerId: string; // String(idPasajero) - coincide con idCursosUsuarios del backend
   idUsuarioPasajero?: number | null;
   nombrePasajero: string;
   apellidosPasajero?: string | null;
@@ -23,9 +23,12 @@ export interface RideRequest {
 }
 
 export interface RideTrip {
+  idSerie?: string | null;
+  departure: string;
+  returnAt?: string | null;
   id: string; // String(idTrayecto)
   idTrayecto: number;
-  driverId: string; // String(idConductor) - coincide con idUsuario del backend
+  driverId: string; // String(idConductor) - coincide con idCursosUsuarios del backend
   idUsuarioConductor?: number | null;
   nombreConductor: string;
   apellidosConductor?: string | null;
@@ -36,6 +39,10 @@ export interface RideTrip {
   eventTitle?: string | null;
   origen: string;
   destino: string;
+  origenLatitud?: number;
+  origenLongitud?: number;
+  destinoLatitud?: number;
+  destinoLongitud?: number;
   date: string; // YYYY-MM-DD (parte fecha de fechaHora)
   time: string; // HH:mm (parte hora de fechaHora)
   hasReturn: boolean;
@@ -55,6 +62,10 @@ export type RideFilter = 'all' | 'available' | 'split' | 'roundtrip' | 'mine';
 export interface RidePayload {
   origen: string;
   destino: string;
+  origenLatitud?: number;
+  origenLongitud?: number;
+  destinoLatitud?: number;
+  destinoLongitud?: number;
   date: string;
   time: string;
   hasReturn: boolean;
