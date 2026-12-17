@@ -247,3 +247,10 @@ Como pasajero quiero solicitar en una sola acción las salidas que necesito de u
 - El mapa, las plazas, la edición y el borrado operan sobre la fecha elegida. Conservar la selección múltiple de reservas. Un enlace directo debe revelar la fecha solicitada, incluso si es pasada.
 
 PROFESOR y ADMINISTRADOR pueden modificar y borrar viajes ajenos y responder solicitudes como moderadores. Mantener la identidad del conductor y las acciones personales de pasajero.
+
+## Histórico de solo lectura
+
+- Un evento finaliza al alcanzar fechaHoraFin o, si no existe, fechaHora. Cada salida finaliza en fechaHoraVuelta cuando tiene vuelta, y en fechaHora en otro caso. La regla es independiente de los filtros y del calendario.
+- Conservar la consulta de detalles, mapa e historial. Bloquear altas y bajas de asistencia, equipos, solicitudes, invitaciones, cambios de responsable y reservas, incluidas las respuestas desde la bandeja. Los avisos vencidos se muestran informativos y se excluyen de pendientes. Las demás fechas vigentes de una serie siguen disponibles.
+- Bloquear también la edición y el borrado, salvo para PROFESOR y ADMINISTRADOR. La edición de equipos finalizados no cambia miembros ni invitados. No crear viajes vinculados a un evento terminado ni vincularle otros viajes. Mantener el borrado en cascada de eventos.
+- Verificar en servidor el estado persistido antes de modificarlo y devolver 409 para operaciones vencidas, incluso si se abrió el formulario antes del cierre. Probar como participante, responsable y moderador.
