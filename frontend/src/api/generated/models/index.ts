@@ -41,6 +41,7 @@ export * from './perfilCompletoDto';
 export * from './perfilContadoresDto';
 export * from './perfilSateliteDto';
 export * from './problemDetailsDto';
+export * from './recurrenciaTrayectoDto';
 export * from './respondInvitationRequestDto';
 export * from './respondSolicitudTrayectoRequestDto';
 export * from './solicitudDecision';

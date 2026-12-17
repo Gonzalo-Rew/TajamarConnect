@@ -1327,11 +1327,16 @@ export type trayectosCreateResponse401 = {
   data: UnauthorizedResponse
   status: 401
 }
+
+export type trayectosCreateResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
     
 export type trayectosCreateResponseSuccess = (trayectosCreateResponse201) & {
   headers: Headers;
 };
-export type trayectosCreateResponseError = (trayectosCreateResponse400 | trayectosCreateResponse401) & {
+export type trayectosCreateResponseError = (trayectosCreateResponse400 | trayectosCreateResponse401 | trayectosCreateResponse409) & {
   headers: Headers;
 };
 

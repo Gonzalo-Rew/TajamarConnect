@@ -5,11 +5,13 @@
  * Contrato OpenAPI oficial de TajamarConnect. Es la fuente única de verdad para la generación automática de DTOs/contratos en .NET (NSwag) y del cliente HTTP tipado en TypeScript (Orval).
  * OpenAPI spec version: 0.1.0
  */
+import type { RecurrenciaTrayectoDto } from './recurrenciaTrayectoDto';
 
 /**
  * Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
  */
 export interface CreateTrayectoRequestDto {
+  recurrencia?: RecurrenciaTrayectoDto;
   /** @nullable */
   idEvento?: number | null;
   /** @maxLength 150 */
