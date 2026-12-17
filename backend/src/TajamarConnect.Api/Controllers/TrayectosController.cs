@@ -215,7 +215,7 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el conductor del trayecto puede modificarlo.");
         }
@@ -305,7 +305,7 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el conductor del trayecto puede cancelarlo o eliminarlo.");
         }
@@ -522,7 +522,7 @@ public sealed class TrayectosController(
             return ProblemResults.NotFound("No existe el trayecto solicitado.");
         }
 
-        if (trayecto.Idconductor != user.IdCursosUsuarios)
+        if (trayecto.Idconductor != user.IdCursosUsuarios && !user.CanModerate())
         {
             return ProblemResults.Forbidden("Solo el conductor del trayecto puede aceptar o rechazar solicitudes.");
         }
@@ -539,7 +539,7 @@ public sealed class TrayectosController(
         {
             var current = await db.Notificaciones
                 .Where(n => n.Idtrayecto == idTrayecto && n.Tipo == "ride_request" &&
-                    n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                    n.IdcursosusuariosDestino == trayecto.Idconductor &&
                     n.IdcursosusuariosEmisor == solicitud.Idpasajero &&
                     n.Estado == "pendiente" && n.ModoInteraccion == "interactiva")
                 .MaxAsync(n => (int?)n.Idnotificacion, cancellationToken);

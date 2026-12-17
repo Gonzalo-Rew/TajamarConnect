@@ -117,7 +117,8 @@ public sealed class NotificacionesController(
         var notif = await db.Notificaciones
             .FirstOrDefaultAsync(
                 n => n.Idnotificacion == idNotificacion &&
-                     n.IdcursosusuariosDestino == user.IdCursosUsuarios,
+                     n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                !(n.Tipo == "team_update" && n.Estado == "pendiente"),
                 cancellationToken);
 
         if (notif is null)
@@ -141,7 +142,8 @@ public sealed class NotificacionesController(
         }
 
         var items = await db.Notificaciones
-            .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios)
+            .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
+                !(n.Tipo == "team_update" && n.Estado == "pendiente"))
             .ToListAsync(cancellationToken);
 
         if (items.Count > 0)
