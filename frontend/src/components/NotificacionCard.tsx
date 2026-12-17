@@ -149,7 +149,6 @@ export function NotificacionCard({
               type="button"
               disabled={isMutating}
               onClick={() => onNavigate(destination)}
-              aria-label={`Abrir ${notification.titulo}`}
               className="block w-full text-left hover:text-slate-100"
             >
               {content}

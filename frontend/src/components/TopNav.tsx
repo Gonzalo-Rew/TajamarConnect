@@ -7,7 +7,7 @@ import { Avatar } from "./Avatar";
 import { NotificacionesPopover } from "./NotificacionesPopover";
 
 interface TopNavProps {
-  activeTab: MainTab;
+  activeTab: MainTab | null;
   onSelectTab: (tab: MainTab, item?: NotificacionDto) => void;
   onResponded: (tab: MainTab) => void;
   user: AuthenticatedUserDto;
