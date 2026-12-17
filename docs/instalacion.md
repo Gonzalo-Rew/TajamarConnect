@@ -10,7 +10,7 @@ npm --prefix frontend run build
 npm --prefix tests ci
 ```
 
-En Windows se usa Edge instalado. En Linux o macOS ejecuta además `cd tests`, `npx playwright install chromium` y vuelve con `cd ..`. Conserva `VITE_API_BASE_URL` sin definir al compilar el ensayo. Ejecuta `npm --prefix tests run demo` y sigue la [guía](guia-demostracion.md). Playwright abre una ventana aislada contra 127.0.0.1 en el puerto 4189 y simula la API. Cierra la ventana para terminar.
+En Windows se usa Edge instalado. En Linux o macOS ejecuta además `cd tests`, `npx playwright install chromium` y vuelve con `cd ..`. Conserva `VITE_API_BASE_URL` sin definir al compilar el ensayo. Ejecuta `npm --prefix tests run demo`. Puedes seguir la [guía en vídeo](recorrido.mp4). Playwright abre una ventana aislada contra 127.0.0.1 en el puerto 4189 y simula la API. Cierra la ventana para terminar.
 
 ## Aplicación con servidor
 

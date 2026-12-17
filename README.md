@@ -4,7 +4,7 @@
 
 ¿Quién viene al hackathon y cómo llegamos al centro? TajamarConnect conecta eventos, equipos y coche compartido para la comunidad de Tajamar. Una misma persona puede solicitar acceso a un equipo, encontrar un viaje al evento y revisar sus plazas desde Actividad.
 
-**[Guía de demostración](docs/guia-demostracion.md)** · [Guía imprimible](docs/guia-demostracion.pdf) · [Recorrido sin conexión · 50 s](docs/recorrido.mp4) · [Instalación](docs/instalacion.md) · [Manual](docs/manual-usuario.md)
+**[Guía en vídeo · 50 s](docs/recorrido.mp4)** · [Manual de usuario](docs/manual-usuario.md)
 
 ![Eventos y equipos con datos ficticios](docs/capturas/eventos.png)
 
