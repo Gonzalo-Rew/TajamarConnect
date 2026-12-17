@@ -17,6 +17,8 @@ public sealed partial class EquiposController
     {
         var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
         if (user is null) return ProblemResults.Unauthorized();
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return Ok(Array.Empty<NotificacionDto>());
         var query = PendingRequests(idEvento);
         if (!user.CanModerate())
             query = query.Where(n => n.IdcursosusuariosEmisor == user.IdCursosUsuarios ||
@@ -31,6 +33,10 @@ public sealed partial class EquiposController
     {
         var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
         if (user is null) return ProblemResults.Unauthorized();
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
         var me = user.IdCursosUsuarios;
         if (me <= 0) return ProblemResults.BadRequest("Necesitas una matrícula activa.");
 
@@ -60,6 +66,10 @@ public sealed partial class EquiposController
     {
         var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
         if (user is null) return ProblemResults.Unauthorized();
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
         if (body.IdNotificacion is not int noticeId) return ProblemResults.BadRequest("Falta el identificador de solicitud.");
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var team = await db.EquiposHackathons.Include(t => t.MiembrosEquipoHackathons)

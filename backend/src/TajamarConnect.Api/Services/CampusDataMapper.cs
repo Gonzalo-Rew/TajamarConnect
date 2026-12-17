@@ -264,6 +264,12 @@ public static class CampusDataMapper
             _ => NotificacionEstado.Info
         };
 
+        if (estado == NotificacionEstado.Pendiente && ParticipationWindow.Ended(n))
+        {
+            estado = NotificacionEstado.Info;
+            modo = NotificacionModoInteraccion.Simple;
+        }
+
         return new NotificacionDto
         {
             IdNotificacion = n.Idnotificacion,

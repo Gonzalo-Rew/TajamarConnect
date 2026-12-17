@@ -95,6 +95,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (body.IdEvento is int linked && await ParticipationWindow.EventEnded(db, linked, cancellationToken))
+            return ProblemResults.Conflict("No puedes vincular un viaje a un evento finalizado.");
+
+
         if (user.IdCursosUsuarios <= 0)
         {
             return ProblemResults.BadRequest("El usuario no posee una matrícula activa para publicar trayectos.");
@@ -206,6 +210,13 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (body.IdEvento is int linked && await ParticipationWindow.EventEnded(db, linked, cancellationToken)
+            && !await db.Trayectos.AnyAsync(t => t.Idtrayecto == idTrayecto && t.Idevento == linked, cancellationToken))
+            return ProblemResults.Conflict("No puedes vincular un viaje a un evento finalizado.");
+        if (!user.CanModerate() && await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)
             .FirstOrDefaultAsync(t => t.Idtrayecto == idTrayecto, cancellationToken);
@@ -295,6 +306,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)
             .Include(t => t.Notificaciones)
@@ -367,6 +382,10 @@ public sealed class TrayectosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
 
         if (user.IdCursosUsuarios <= 0)
         {
@@ -453,6 +472,10 @@ public sealed class TrayectosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
+
         var trayecto = await db.Trayectos
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Idtrayecto == idTrayecto, cancellationToken);
@@ -512,6 +535,10 @@ public sealed class TrayectosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.RideEnded(db, idTrayecto, cancellationToken))
+            return ProblemResults.Conflict("El trayecto ha finalizado.");
+
 
         var trayecto = await db.Trayectos
             .Include(t => t.SolicitudesTrayectos)

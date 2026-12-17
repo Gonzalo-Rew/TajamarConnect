@@ -23,13 +23,17 @@ public sealed class BandejaController(AppDbContext db, CampusAuthService authSer
         var query = filtro switch
         {
             Filtro.NoLeidas => inbox.Where(n => !n.Leida),
-            Filtro.Pendientes => inbox.Where(n => n.ModoInteraccion == "interactiva" && n.Estado == "pendiente"),
+            Filtro.Pendientes => inbox.Where(n => n.ModoInteraccion == "interactiva" && n.Estado == "pendiente" &&
+                (n.IdtrayectoNavigation != null
+                    ? (n.IdtrayectoNavigation.TieneVuelta ? n.IdtrayectoNavigation.FechaHoraVuelta ?? n.IdtrayectoNavigation.FechaHora : n.IdtrayectoNavigation.FechaHora) > DateTime.UtcNow
+                    : n.IdeventoNavigation != null && (n.IdeventoNavigation.FechaHoraFin ?? n.IdeventoNavigation.FechaHora) > DateTime.UtcNow)),
             _ => inbox
         };
 
         if (antesDe.HasValue) query = query.Where(n => n.Idnotificacion < antesDe.Value);
         var size = limite ?? 20;
-        var rows = await query.Include(n => n.IdcursosusuariosEmisorNavigation)
+        var rows = await query.Include(n => n.IdeventoNavigation).Include(n => n.IdtrayectoNavigation)
+            .Include(n => n.IdcursosusuariosEmisorNavigation)
             .ThenInclude(cu => cu!.IdusuarioNavigation)
             .OrderByDescending(n => n.Idnotificacion)
             .Take(size + 1)
