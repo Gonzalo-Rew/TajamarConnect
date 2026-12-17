@@ -122,6 +122,7 @@ export function useViajes(currentUserId: string | null, initialEventFilter?: num
         id: String(trayecto.idTrayecto),
         idSerie: trayecto.idSerie,
         departure: trayecto.fechaHora,
+        returnAt: trayecto.fechaHoraVuelta,
         idTrayecto: trayecto.idTrayecto,
         driverId: String(trayecto.idConductor),
         idUsuarioConductor: trayecto.idUsuarioConductor ?? null,

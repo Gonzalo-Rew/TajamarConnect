@@ -1,3 +1,5 @@
+import { canModerate } from '../lib/moderation';
+import { ProfileModeration } from './ProfileModeration';
 import { UserRound as SectionIcon } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Check, Database, Loader2, RefreshCw, Save } from 'lucide-react';
@@ -329,6 +331,7 @@ export function PerfilView() {
           </div>
         </form>
       </div>
+      {canModerate(usuario.role) && <ProfileModeration me={usuario.idCursosUsuarios} />}
     </section>
   );
 }

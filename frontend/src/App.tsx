@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
 import { TopNav } from './components/TopNav';
@@ -14,14 +14,37 @@ type NavigationTarget = Pick<NotificacionDto, 'idEvento' | 'idEquipo' | 'idTraye
   rideEventFilter?: number;
 };
 
+function sectionFromPath(): MainTab {
+  switch (window.location.pathname.replace(/\/$/, '')) {
+    case '/viajes': return 'viajes';
+    case '/perfil': return 'perfil';
+    case '/actividad': return 'actividad';
+    default: return 'eventos';
+  }
+}
+
 function AuthenticatedApp() {
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<MainTab>('eventos');
+  const [activeTab, setActiveTab] = useState<MainTab>(sectionFromPath);
 
   const [target, setTarget] = useState<NavigationTarget>();
   const [navigation, setNavigation] = useState(0);
   const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const restore = () => {
+      const section = sectionFromPath();
+      if (location.pathname !== '/' + section) history.replaceState(null, '', '/' + section);
+      setActiveTab(section);
+      setTarget(undefined);
+      setNavigation(value => value + 1);
+    };
+    if (location.pathname !== '/' + sectionFromPath()) restore();
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
   function navigate(tab: MainTab, item?: NavigationTarget) {
+    if (location.pathname !== '/' + tab) history.pushState(null, '', '/' + tab);
     setTarget(item);
     if (item) setNavigation(value => value + 1);
     setActiveTab(tab);
