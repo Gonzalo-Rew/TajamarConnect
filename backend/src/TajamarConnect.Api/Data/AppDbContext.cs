@@ -441,6 +441,8 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<Trayecto>(entity =>
         {
+            entity.Property(e => e.IdSerie).HasColumnName("ID_SERIE");
+            entity.HasIndex(e => e.IdSerie);
             entity.HasKey(e => e.Idtrayecto).HasName("trayectos_idtrayecto_primary");
 
             entity.ToTable("TRAYECTOS", table =>

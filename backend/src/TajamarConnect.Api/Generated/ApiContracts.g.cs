@@ -244,7 +244,7 @@ namespace TajamarConnect.Api.Generated
         /// <summary>
         /// Publica un nuevo trayecto compartido
         /// </summary>
-        /// <returns>Trayecto publicado</returns>
+        /// <returns>Trayecto publicado o primera salida de la serie. Un idSerie ya publicado devuelve 409.</returns>
         [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/trayectos")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<TrayectoDto>> Trayectos_Create([Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] CreateTrayectoRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
@@ -1112,6 +1112,12 @@ namespace TajamarConnect.Api.Generated
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TrayectoDto
     {
+        /// <summary>
+        /// Serie de publicación o null para una salida individual.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("idSerie")]
+        public System.Guid? IdSerie { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("idTrayecto")]
         public int IdTrayecto { get; set; } = default!;
@@ -1202,11 +1208,44 @@ namespace TajamarConnect.Api.Generated
     }
 
     /// <summary>
+    /// Entre 1 y 90 salidas futuras sin evento, en hora de Madrid. Intervalo inclusivo desde fechaHora. Publicación atómica.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RecurrenciaTrayectoDto
+    {
+        /// <summary>
+        /// UUID de publicación generado por el cliente. Reutilizar al reintentar.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("idSerie")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid IdSerie { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("hasta")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateOnly Hasta { get; set; } = default!;
+
+        /// <summary>
+        /// Días ISO de lunes (1) a domingo (7).
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("diasSemana")]
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.MinLength(1)]
+        [System.ComponentModel.DataAnnotations.MaxLength(7)]
+        public System.Collections.Generic.List<int> DiasSemana { get; set; } = new System.Collections.Generic.List<int>();
+
+    }
+
+    /// <summary>
     /// Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateTrayectoRequestDto
     {
+
+        [System.Text.Json.Serialization.JsonPropertyName("recurrencia")]
+        public RecurrenciaTrayectoDto? Recurrencia { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("idEvento")]
         public int? IdEvento { get; set; } = default!;
