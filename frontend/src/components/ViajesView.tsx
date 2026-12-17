@@ -29,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 
 interface ViajesViewProps {
   initialRideId?: number | null;
+  initialEventFilter?: number;
   revision?: number;
   onNavigateToEvents: () => void;
 }
@@ -47,7 +48,7 @@ const OBSERVATION_SUGGESTIONS = [
   'Espacio libre para mochilas',
 ] as const;
 
-export function ViajesView({ onNavigateToEvents, initialRideId, revision }: ViajesViewProps) {
+export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilter, revision }: ViajesViewProps) {
   const { user: authUser } = useAuth();
   const currentUserId = authUser ? String(authUser.idCursosUsuarios) : null;
 
@@ -78,7 +79,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     cancelRequest,
     respondToRequest,
     refreshRides,
-  } = useViajes(currentUserId);
+  } = useViajes(currentUserId, initialEventFilter);
 
   const previousRevision = useRef(revision);
   useEffect(() => {
@@ -331,7 +332,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
       }
       if (editingRideId) setSelectedRideId(editingRideId);
       setFilter('all');
-      setEventFilter('all');
+      if (eventFilter !== eventId) setEventFilter('all');
       setSearchQuery('');
       setShowMap(true);
       revealMap.current = true;
@@ -561,6 +562,18 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
           </div>
         </div>
       </div>
+
+      {eventFilter !== 'all' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-sm">
+          <p role="status" className="min-w-0 break-words">
+            Viajes de <strong>{eventMap.get(eventFilter)?.titulo ?? 'evento no disponible'}</strong>
+          </p>
+          <button type="button" onClick={() => setEventFilter('all')}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-2 font-semibold text-indigo-200 hover:bg-indigo-500/20">
+            <X size={16} aria-hidden="true" /> Quitar filtro de evento
+          </button>
+        </div>
+      )}
 
       {/* Mapa del trayecto seleccionado */}
       {showMap && (
