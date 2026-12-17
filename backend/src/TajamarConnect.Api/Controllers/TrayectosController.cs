@@ -113,9 +113,6 @@ public sealed class TrayectosController(
         var trayecto = new Trayecto
         {
             Idconductor = user.IdCursosUsuarios,
-            Idevento = body.IdEvento,
-            Origen = body.Origen.Trim(),
-            Destino = body.Destino.Trim(),
             FechaHora = CampusDataMapper.ToUtcDateTime(body.FechaHora),
             TieneVuelta = body.TieneVuelta,
             FechaHoraVuelta = body.TieneVuelta ? CampusDataMapper.ToUtcDateTime(body.FechaHoraVuelta) : null,
@@ -124,6 +121,14 @@ public sealed class TrayectosController(
             ObservacionesConductor = body.ObservacionesConductor.Trim(),
             FechaCreacion = DateTime.UtcNow
         };
+
+        if (body.IdEvento is int eventId && !await db.Eventos.AnyAsync(e => e.Idevento == eventId, cancellationToken))
+            return ProblemResults.BadRequest("El evento seleccionado ya no existe.");
+
+        var locationError = RideLocation.Apply(trayecto, body.IdEvento,
+            new(body.Origen.Trim(), body.OrigenLatitud, body.OrigenLongitud),
+            new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: true);
+        if (locationError is not null) return ProblemResults.BadRequest(locationError);
 
         db.Trayectos.Add(trayecto);
 
@@ -181,9 +186,14 @@ public sealed class TrayectosController(
             return ProblemResults.Conflict($"PLAZAS_TOTALES ({body.PlazasTotales}) no puede ser menor que las solicitudes ya aceptadas ({acceptedCount}).");
         }
 
-        trayecto.Idevento = body.IdEvento;
-        trayecto.Origen = body.Origen.Trim();
-        trayecto.Destino = body.Destino.Trim();
+        if (body.IdEvento is int eventId && !await db.Eventos.AnyAsync(e => e.Idevento == eventId, cancellationToken))
+            return ProblemResults.BadRequest("El evento seleccionado ya no existe.");
+
+        var locationError = RideLocation.Apply(trayecto, body.IdEvento,
+            new(body.Origen.Trim(), body.OrigenLatitud, body.OrigenLongitud),
+            new(body.Destino.Trim(), body.DestinoLatitud, body.DestinoLongitud), creating: false);
+        if (locationError is not null) return ProblemResults.BadRequest(locationError);
+
         trayecto.FechaHora = CampusDataMapper.ToUtcDateTime(body.FechaHora);
         trayecto.TieneVuelta = body.TieneVuelta;
         trayecto.FechaHoraVuelta = body.TieneVuelta ? CampusDataMapper.ToUtcDateTime(body.FechaHoraVuelta) : null;
