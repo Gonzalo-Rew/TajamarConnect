@@ -1,3 +1,4 @@
+import { UserRound as SectionIcon } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Check, Database, Loader2, RefreshCw, Save } from 'lucide-react';
 import { perfilGet, perfilUpdate } from '../api/generated/api';
@@ -156,8 +157,9 @@ export function PerfilView() {
 
   return (
     <section className="space-y-6">
-      <div className="pb-5 border-b border-slate-800/80 space-y-1.5">
+      <div className="section-heading space-y-1.5">
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+          <SectionIcon aria-hidden="true" />
           Mi Perfil Estudiantil
         </h1>
         <p className="text-sm text-slate-400">

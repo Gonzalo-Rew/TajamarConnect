@@ -1,3 +1,4 @@
+import { History as SectionIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Calendar, Car, Loader2, RefreshCw, User } from 'lucide-react';
 import { actividadList } from '../api/generated/api';
@@ -82,9 +83,10 @@ export function ActividadView({
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 section-heading">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+            <SectionIcon aria-hidden="true" />
             Actividad del Perfil
           </h1>
           <p className="text-sm text-slate-400">

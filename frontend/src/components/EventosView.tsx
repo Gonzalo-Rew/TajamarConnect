@@ -1,3 +1,4 @@
+import { CalendarDays as SectionIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -358,9 +359,10 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 section-heading">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+            <SectionIcon aria-hidden="true" />
             {viewMode === 'calendar' ? 'Calendario de eventos' : 'Listado de eventos'}
           </h1>
           <p className="text-sm text-slate-400">
