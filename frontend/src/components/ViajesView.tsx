@@ -63,6 +63,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     eventsError,
     usersError,
     mutationError,
+    clearMutationError,
     filter,
     setFilter,
     eventFilter,
@@ -114,6 +115,26 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   const [driverObservations, setDriverObservations] = useState('');
   const [repeat, setRepeat] = useState(initialRule);
   const [series, setSeries] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<RideTrip | null>(null);
+  const removalDialog = useRef<HTMLDialogElement>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (removing) removalDialog.current?.showModal();
+  }, [removing]);
+
+  async function confirmRemoval() {
+    if (!removing || deleting || isMutating) return;
+    setDeleting(true);
+    try {
+      await deleteRide(removing.id);
+      setRemoving(null);
+    } catch {
+      // useViajes exposes the failure through mutationError for an in-place retry.
+    } finally {
+      setDeleting(false);
+    }
+  }
   const publicationId = useRef('');
   const dates = previewDates(date, repeat);
   const [formError, setFormError] = useState('');
@@ -467,7 +488,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
       </div>
 
       {/* Mutation Error Toast */}
-      {mutationError && (
+      {mutationError && !removing && (
         <div className="bg-rose-500/10 border border-rose-500/30 rounded-lg p-4 text-rose-300 text-sm" role="alert">
           {mutationError}
         </div>
@@ -703,10 +724,11 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (window.confirm('¿Eliminar este trayecto? Se notificará a los pasajeros.')) {
-                              deleteRide(ride.id);
-                            }
+                            clearMutationError();
+                            setRemoving(ride);
                           }}
+                          disabled={isMutating}
+                          aria-haspopup="dialog"
                           aria-label="Eliminar trayecto"
                           title="Eliminar trayecto"
                           className="p-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
@@ -907,6 +929,52 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
             );
           })}
         </div>
+      )}
+
+      {removing && (
+        <dialog
+          ref={removalDialog}
+          aria-labelledby="remove-ride-title"
+          aria-describedby="remove-ride-route remove-ride-impact"
+          onCancel={event => { if (deleting) event.preventDefault(); }}
+          onClose={() => {
+            clearMutationError();
+            setRemoving(null);
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-700 bg-[#111827] p-5 text-slate-100 shadow-2xl backdrop:bg-black/70 sm:p-6"
+        >
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-rose-500/15 p-3 text-rose-300">
+              <Trash2 size={20} aria-hidden="true" />
+            </span>
+            <h2 id="remove-ride-title" className="text-xl font-bold">¿Eliminar trayecto?</h2>
+          </div>
+          <div id="remove-ride-route" className="my-4 space-y-1 rounded-xl bg-slate-800 p-4 text-sm">
+            <p className="break-words font-semibold">{removing.origen} → {removing.destino}</p>
+            <p>Salida · {formatRideDate(removing.date)} · {removing.time}</p>
+            {removing.hasReturn && removing.returnTime && (
+              <p>Vuelta · {formatRideDate(removing.returnDate || removing.date)} · {removing.returnTime}</p>
+            )}
+          </div>
+          <div id="remove-ride-impact" className="space-y-2 text-sm leading-relaxed text-slate-300">
+            {removing.idSerie && <p>Las demás fechas de la serie se conservarán.</p>}
+            {removing.requests.some(r => r.estado === 'aceptada' || r.estado === 'pendiente') && (
+              <p>Avisaremos a quienes tengan una plaza confirmada o una solicitud pendiente.</p>
+            )}
+            <p>Esta acción no se puede deshacer.</p>
+          </div>
+          {mutationError && <p role="alert" className="mt-3 text-sm text-rose-300">{mutationError}</p>}
+          <div className="mt-6 flex flex-col gap-3 text-sm font-semibold sm:flex-row sm:justify-end">
+            <button type="button" disabled={deleting} onClick={() => removalDialog.current?.close()}
+              className="rounded-lg border border-slate-600 px-4 py-3 hover:bg-slate-800 disabled:opacity-50">
+              Cancelar
+            </button>
+            <button type="button" disabled={deleting || isMutating} onClick={() => void confirmRemoval()}
+              className="rounded-lg bg-rose-700 px-4 py-3 text-white hover:bg-rose-800 disabled:opacity-60">
+              {deleting ? 'Eliminando…' : 'Eliminar trayecto'}
+            </button>
+          </div>
+        </dialog>
       )}
 
       {series && currentUserId && (

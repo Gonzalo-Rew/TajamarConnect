@@ -37,6 +37,7 @@ interface UseViajesReturn {
   eventsError: string | null;
   usersError: string | null;
   mutationError: string | null;
+  clearMutationError: () => void;
 
   // Filters
   filter: RideFilter;
@@ -393,6 +394,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
     eventsError,
     usersError,
     mutationError,
+    clearMutationError: () => setMutationError(null),
     // Filters
     filter,
     setFilter,
