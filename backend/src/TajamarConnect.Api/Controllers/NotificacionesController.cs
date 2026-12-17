@@ -130,4 +130,26 @@ public sealed class NotificacionesController(
 
         return NoContent();
     }
+
+    public override async Task<IActionResult> Notificaciones_DeleteAll(
+        CancellationToken cancellationToken = default)
+    {
+        var user = await authService.ResolveCurrentUserAsync(Request, cancellationToken);
+        if (user is null)
+        {
+            return ProblemResults.Unauthorized();
+        }
+
+        var items = await db.Notificaciones
+            .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios)
+            .ToListAsync(cancellationToken);
+
+        if (items.Count > 0)
+        {
+            db.Notificaciones.RemoveRange(items);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return NoContent();
+    }
 }
