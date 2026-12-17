@@ -20,7 +20,7 @@ Implementar la pantalla principal de TajamarConnect a partir de `campushub-tech/
   - `tipo: 'evento'` → categorías (`categoriaIds[]`), sin `maxPorGrupo`.
   - `tipo: 'hackathon'` → `maxPorGrupo >= 2`, sin categorías.
 - Detalle lateral del evento seleccionado: descripción, fecha/hora, ubicación, organizador, asistentes, categorías y trayectos vinculados.
-- Inscripción/cancelación de asistencia (`POST`/`DELETE /api/eventos/{idEvento}/asistencia`).
+- Inscripción/cancelación de asistencia (`POST`/`DELETE /api/eventos/{idEvento}/asistencia`) solo para **eventos abiertos**; en **hackathons** la asistencia se obtiene exclusivamente al crear o unirse a un equipo.
 - Equipos de hackathon en el mismo detalle:
   - Crear/editar/eliminar equipo (`nombre`, `ideaProyecto`, `maxMiembros`, invitados).
   - Unirse/salir.
@@ -51,13 +51,16 @@ Todas las operaciones se invocan mediante el cliente generado por Orval en `fron
 
 ## 4. Reglas de Negocio / UI
 
-1. El creador queda inscrito automáticamente como asistente (regla del backend); el frontend no envía `asistentes`.
+1. Publicar un evento abierto o hackathon no inscribe al organizador. Conserva los permisos de edición y eliminación. Para asistir debe apuntarse expresamente en un evento abierto o participar en un equipo en un hackathon. No modificar inscripciones existentes.
 2. Solo el organizador del evento (`idOrganizador === idCursosUsuarios`) o un administrador (`role === 'ADMINISTRADOR'`) ve editar/eliminar.
 3. Al cambiar el tipo a hackathon se limpian las categorías y se exige `maxPorGrupo >= 2`; al cambiar a evento se limpia `maxPorGrupo`.
 4. Un usuario no puede cancelar asistencia si es `IDOWNER` de un equipo en ese hackathon: el botón se deshabilita con texto explicativo (el backend devolvería `409`).
 5. En equipos: el owner no puede salir sin transferir o eliminar; el frontend deshabilita “Salir” para él y ofrece “Transferir liderazgo”.
 6. Los formularios no envían campos inexistentes: se usan exactamente los DTOs generados (`CreateEventoRequestDto`, `UpdateEventoRequestDto`, `CreateEquipoHackathonRequestDto`, `UpdateEquipoHackathonRequestDto`, etc.).
 7. Las fechas se envían como ISO local (`YYYY-MM-DDTHH:mm:ss`); `fechaHoraFin` debe ser posterior a `fechaHora`.
+8. En hackathons **no existe botón de apuntarse directo**: el alta de asistencia se produce al crear un equipo o al unirse/aceptar invitación de uno. Si se intenta `POST /api/eventos/{idEvento}/asistencia` sobre un hackathon, el backend responde `409 Conflict`.
+9. Tras publicar un hackathon se muestra el diálogo **“¿Quieres crear tu grupo de hackathon ahora?”** con dos acciones: **“Crear equipo ahora”** (abre el formulario de creación de equipo) y **“Más tarde”**, replicando `campushub-tech`.
+10. La cancelación de asistencia en eventos abiertos se presenta como acción explícita **“Cancelar mi asistencia”** (no un toggle “Apuntado”) y solicita confirmación antes de desapuntarse. Para cancelar asistencia y eliminar eventos, usar diálogos de la aplicación con el título del evento, sin confirmaciones nativas. Cerrar o volver atrás no envía la operación.
 
 ## 5. Criterios de Aceptación (Verificables)
 
@@ -68,3 +71,7 @@ Todas las operaciones se invocan mediante el cliente generado por Orval en `fron
 - [ ] CA-5: Crear/editar/eliminar equipo, unirse/salir, invitar/respond/cancelar y transferir owner funcionan con los endpoints existentes.
 - [ ] CA-6: Errores del backend se muestran en el formulario/cabecera correspondiente sin usar `any` ni silenciamientos de TS.
 - [ ] CA-7: `npm run verify` pasa y no se modifican `specs/openapi/api.yaml` ni archivos generados.
+- [ ] CA-8: En un hackathon no se muestra “Apuntarme”; la única vía de asistencia es crear o unirse a un equipo, y `POST /api/eventos/{idEvento}/asistencia` devuelve `409`.
+- [ ] CA-9: Al crear un hackathon aparece el diálogo “¿Quieres crear tu grupo de hackathon ahora?” y “Crear equipo ahora” abre inmediatamente el formulario del hackathon recién creado, sin seleccionar el día. No volver a abrirlo al navegar, cerrar o elegir “Más tarde”.
+- [ ] CA-10: En eventos abiertos, desapuntarse usa una acción explícita “Cancelar mi asistencia” con confirmación. Comprobar también la confirmación de eliminación desde la lista y el detalle.
+- [ ] CA-11: Tras publicar, la respuesta y el detalle recargado muestran al organizador sin asistencia. Verificar la inscripción posterior explícita para ambos tipos.

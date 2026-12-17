@@ -25,8 +25,12 @@ tags:
     description: Eventos abiertos, hackathons y asistencia
   - name: Equipos
     description: Equipos de hackathon, invitaciones y liderazgo
+  - name: Ubicaciones
+    description: Búsqueda de puntos de encuentro
   - name: Trayectos
     description: Viajes compartidos y solicitudes de plaza
+  - name: Bandeja
+    description: Consulta paginada de avisos del usuario
   - name: Notificaciones
     description: Bandeja de notificaciones del usuario
   - name: Actividad
@@ -198,7 +202,7 @@ paths:
     post:
       tags:
         - Eventos
-      summary: Crea un evento abierto o un hackathon e inscribe al creador
+      summary: Crea un evento abierto o un hackathon sin inscribir al creador
       operationId: Eventos_Create
       requestBody:
         required: true
@@ -517,6 +521,47 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/ubicaciones:
+    get:
+      tags:
+        - Ubicaciones
+      operationId: Ubicaciones_Search
+      summary: Busca hasta cinco lugares públicos por consulta explícita
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Texto sin espacios exteriores. No enviar datos personales.
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 150
+      responses:
+        '200':
+          description: Coincidencias en WGS84 o lista vacía
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  $ref: '#/components/schemas/UbicacionDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Límite de consultas alcanzado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+        '503':
+          description: Búsqueda temporalmente no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
   /api/trayectos:
     get:
       tags:
@@ -721,6 +766,44 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/notificaciones/bandeja:
+    get:
+      tags:
+        - Bandeja
+      operationId: Bandeja_List
+      summary: Consulta avisos por identificador descendente y cuenta global de no leídos
+      parameters:
+        - name: antesDe
+          in: query
+          description: Identificador exclusivo del último aviso mostrado
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: filtro
+          in: query
+          schema:
+            type: string
+            enum: [todas, noLeidas, pendientes]
+        - name: limite
+          in: query
+          description: Tamaño de página, 20 si se omite
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Página de avisos, por defecto todas las categorías
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BandejaNotificacionesDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /api/notificaciones:
     get:
       tags:
@@ -1502,6 +1585,12 @@ components:
       required:
         - decision
       properties:
+        idNotificacion:
+          description: Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
         decision:
           $ref: '#/components/schemas/InvitationDecision'
     TransferOwnerRequestDto:
@@ -1566,7 +1655,27 @@ components:
           type: string
           format: date-time
           nullable: true
+    UbicacionDto:
+      type: object
+      additionalProperties: false
+      required: [etiqueta, latitud, longitud]
+      properties:
+        etiqueta:
+          type: string
+          minLength: 1
+          maxLength: 150
+        latitud:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitud:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
     TrayectoDto:
+      description: Los viajes históricos pueden carecer de coordenadas. Coordenadas WGS84 a seis decimales. Devolver cada par completo o nulo.
       type: object
       additionalProperties: false
       required:
@@ -1619,6 +1728,30 @@ components:
           type: string
         destino:
           type: string
+        origenLatitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -90
+          maximum: 90
+        origenLongitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -180
+          maximum: 180
+        destinoLatitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -90
+          maximum: 90
+        destinoLongitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -180
+          maximum: 180
         fechaHora:
           type: string
           format: date-time
@@ -1646,6 +1779,7 @@ components:
           items:
             $ref: '#/components/schemas/SolicitudTrayectoDto'
     CreateTrayectoRequestDto:
+      description: Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
       type: object
       additionalProperties: false
       required:
@@ -1667,6 +1801,26 @@ components:
         destino:
           type: string
           maxLength: 150
+        origenLatitud:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        origenLongitud:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        destinoLatitud:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        destinoLongitud:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
         fechaHora:
           type: string
           format: date-time
@@ -1686,6 +1840,7 @@ components:
           type: string
           maxLength: 500
     UpdateTrayectoRequestDto:
+      description: Conservar pares omitidos si la etiqueta no cambia. Al modificar recorrido o evento exigir ambos puntos completos tras combinar los datos. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
       type: object
       additionalProperties: false
       required:
@@ -1707,6 +1862,30 @@ components:
         destino:
           type: string
           maxLength: 150
+        origenLatitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -90
+          maximum: 90
+        origenLongitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -180
+          maximum: 180
+        destinoLatitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -90
+          maximum: 90
+        destinoLongitud:
+          type: number
+          format: double
+          nullable: true
+          minimum: -180
+          maximum: 180
         fechaHora:
           type: string
           format: date-time
@@ -1736,6 +1915,12 @@ components:
       required:
         - estado
       properties:
+        idNotificacion:
+          description: Al responder desde la bandeja debe identificar el aviso pendiente vigente. Un aviso obsoleto devuelve 409.
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
         estado:
           $ref: '#/components/schemas/SolicitudDecision'
     NotificacionModoInteraccion:
@@ -1820,6 +2005,11 @@ components:
         - totalNoLeidas
         - items
       properties:
+        siguienteAntesDe:
+          type: integer
+          format: int32
+          nullable: true
+          description: Cursor exclusivo para otra página o nulo al terminar
         totalNoLeidas:
           type: integer
           format: int32

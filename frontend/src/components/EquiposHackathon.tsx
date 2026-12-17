@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import type { FormEvent } from 'react';
 import { Check, Crown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import {
@@ -24,6 +24,7 @@ interface EquiposHackathonProps {
   evento: EventoDetalleDto;
   currentUser: AuthenticatedUserDto;
   usuarios: UsuarioCampusDto[];
+  formRef: Ref<{ open: () => void }>;
   onChanged: () => Promise<void>;
 }
 
@@ -48,6 +49,7 @@ export function EquiposHackathon({
   evento,
   currentUser,
   usuarios,
+  formRef,
   onChanged,
 }: EquiposHackathonProps) {
   const [form, setForm] = useState<TeamFormState | null>(null);
@@ -92,6 +94,8 @@ export function EquiposHackathon({
     setForm({ ...EMPTY_FORM, editingTeam: null, maxMiembros: maxAllowed });
     setFormError('');
   };
+
+  useImperativeHandle(formRef, () => ({ open: openCreateForm }));
 
   const openEditForm = (equipo: EquipoHackathonDto): void => {
     if (!isOwner(equipo)) return;
@@ -253,7 +257,7 @@ export function EquiposHackathon({
             );
 
             return (
-              <div key={equipo.idEquipo} className="p-3.5 rounded-lg bg-[#0B1120] border border-slate-800 space-y-2.5">
+              <div key={equipo.idEquipo} id={'team-' + equipo.idEquipo} tabIndex={-1} className="scroll-mt-24 focus:ring-2 focus:ring-indigo-400 p-3.5 rounded-lg bg-[#0B1120] border border-slate-800 space-y-2.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-100 flex items-center gap-1.5 truncate">

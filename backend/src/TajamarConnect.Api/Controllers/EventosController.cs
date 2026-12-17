@@ -116,14 +116,6 @@ public sealed class EventosController(
             }
         }
 
-        // Inscribir automáticamente al organizador en EVENTO_ASISTENTES
-        db.EventoAsistentes.Add(new EventoAsistente
-        {
-            Idevento = evento.Idevento,
-            Idcursosusuarios = user.IdCursosUsuarios,
-            FechaInscripcion = DateTime.UtcNow
-        });
-
         CampusDataMapper.AddActividad(
             db,
             user.IdCursosUsuarios,
@@ -281,7 +273,7 @@ public sealed class EventosController(
         {
             notif.Idevento = null;
             notif.Idequipo = null;
-            if (notif.Estado == "pendiente")
+            if (notif.Estado == "pendiente" && notif.Idtrayecto is null)
             {
                 notif.Estado = "info";
                 notif.ModoInteraccion = "simple";
@@ -349,6 +341,12 @@ public sealed class EventosController(
         if (evento is null)
         {
             return ProblemResults.NotFound("No existe el evento solicitado.");
+        }
+
+        if (string.Equals(evento.Tipo, "hackathon", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProblemResults.Conflict(
+                "Para apuntarte a un hackathon, únete a un equipo o crea el tuyo.");
         }
 
         var existing = await db.EventoAsistentes

@@ -1,32 +1,15 @@
-# Feature 05: Notificaciones e Historial de Actividad (Front-End)
+# Bandeja de notificaciones
 
-- **Estado:** En Progreso
-- **Rama Spec:** spec/notificaciones
-- **Rama Implementación:** feat/front-notificaciones
-- **Autor:** Equipo TajamarConnect
+## Consulta y navegación
 
-## 1. Objetivo
-Implementar la visualización y gestión de notificaciones en la interfaz de TajamarConnect. El sistema utiliza un modelo de *pull* donde el frontend consulta el estado de la bandeja a demanda.
+- Usar Bandeja_List en la campana con páginas de 20 y cursor exclusivo. Conservar Notificaciones_List completo para clientes anteriores. Filtrar siempre por matrícula de destino. El contador global no depende del filtro ni del cursor.
+- Todas, no leídas y pendientes. Pendiente significa interactiva pendiente, incluso leída. Agrupar por fecha local. Al marcar todas usar Notificaciones_MarkAllRead sobre toda la bandeja. Notificaciones_Delete retira solo el aviso. La participación no cambia por leer o borrar.
+- Actualizar al entrar, abrir, recuperar la visibilidad y cada 30 segundos con pestaña visible. Descartar respuestas obsoletas, mostrar errores y permitir reintentar. Ajustar el panel al móvil y permitir Escape.
+- Abrir marca como leído mediante Notificaciones_MarkRead y selecciona el evento, equipo o viaje por ID, incluso desde la misma pestaña. Sin referencia vigente, mostrar solo información. Avisar si el elemento ya no existe.
 
-## 2. Requerimientos Funcionales
-1. **Indicador de Notificaciones:** En la barra superior (TopNav), el icono de la campana mostrará un badge numérico con la cantidad de notificaciones no leídas (`totalNoLeidas`).
-2. **Menú Desplegable (Popover):** Al hacer clic en la campana, se desplegará una lista con las notificaciones recibidas.
-3. **Gestión de Notificaciones:**
-    - Visualización de título, mensaje y fecha de creación.
-    - Indicador visual (ej. punto destacado o fondo distinto) para notificaciones no leídas.
-    - Acción de marcar como leída individualmente (`PATCH /api/notificaciones/{idNotificacion}/leida`).
-    - Acción de marcar todas como leídas (`PATCH /api/notificaciones/leer-todas`).
-    - Acción de eliminar notificación (`DELETE /api/notificaciones/{idNotificacion}`).
-4. **Navegación:** Al hacer clic en el cuerpo de una notificación, se redirigirá al usuario a la vista correspondiente (evento, equipo o trayecto) según el ID vinculado (`idEvento`, `idEquipo`, `idTrayecto`).
+## Respuestas y conservación del historial
 
-## 3. Lógica de Negocio
-- **Actualización:** El componente realizará un `fetch` inicial al montar y podrá realizar refrescos bajo demanda (ej. al abrir el menú) para mantener el contador `totalNoLeidas` actualizado.
-- **Formato:** Se respetará el `NotificacionDto` generado, usando los tipos `NotificacionTipo` y `NotificacionModoInteraccion` para decidir la redirección.
-
-## 4. Criterios de Aceptación
-- [ ] Visualización correcta del badge `totalNoLeidas` en `TopNav`.
-- [ ] Apertura/cierre del menú desplegable al interactuar con la campana.
-- [ ] Llamadas a API correctas según `specs/openapi/api.yaml`.
-- [ ] Redirección correcta según tipo de notificación.
-- [ ] Persistencia: las notificaciones marcadas como leídas o eliminadas se reflejan correctamente tras recargar la página.
-- [ ] Cumplimiento de `npm run verify` (estricto).
+- Ofrecer aceptar y rechazar para team_invite y ride_request interactivas pendientes. Enviar idNotificacion a Equipos_RespondInvitation o Trayectos_RespondSolicitud. En viajes consultar Trayectos_GetById y localizar la solicitud pendiente del emisor. Validar en servidor el aviso, destinatario, emisor de la solicitud, recurso y vigencia. Mantener permisos y límites existentes. Rechazar avisos obsoletos con 409 sin repetir la operación. Mantener compatibilidad con respuestas fuera de la bandeja.
+- Al responder, actualizar solo avisos pendientes de la interacción, marcar como leído el aviso contestado y recargar los datos afectados. Permitir reintentar tras error y bloquear doble envío. Una nueva invitación o solicitud nunca cambia el resultado de otra anterior.
+- Al desvincular un viaje por eliminación del evento, mantener sus solicitudes activas. Al eliminar el propio viaje o equipo, desactivar sus avisos pendientes sin reescribir decisiones anteriores. Sin cambios de tablas. Limitar título y mensaje a 150 y 500 unidades UTF-16 y respetar los límites del historial.
+- Pruebas de aceptación: rechazo y reinvitación, retirada y nueva solicitud, aviso obsoleto, lectura y borrado, cursor sin duplicados, contador global, eliminación del evento con viaje, móvil de 320 px, navegación al elemento exacto y actualización sin recargar la página.

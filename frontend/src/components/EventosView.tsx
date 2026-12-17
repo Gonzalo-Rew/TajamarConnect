@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   categoriasList,
@@ -48,6 +49,9 @@ import { EquiposHackathon } from './EquiposHackathon';
 import { EventoFormModal } from './EventoFormModal';
 
 interface EventosViewProps {
+  initialEventId?: number | null;
+  initialTeamId?: number | null;
+  revision?: number;
   onNavigateToRides: (idEvento?: number) => void;
 }
 
@@ -64,7 +68,7 @@ const CATEGORY_SWATCH: Record<string, string> = {
   cyan: 'bg-cyan-400',
 };
 
-export function EventosView({ onNavigateToRides }: EventosViewProps) {
+export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, revision }: EventosViewProps) {
   const { user } = useAuth();
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => localDateKey(today), [today]);
@@ -82,12 +86,24 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+  const hasInitializedSelectionRef = useRef(false);
   const [typeFilter, setTypeFilter] = useState<'all' | EventoTipoValue>('all');
   const [categoryFilter, setCategoryFilter] = useState<number | 'all'>('all');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventoDetalleDto | null>(null);
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
+  const [teamPromptEvent, setTeamPromptEvent] = useState<EventoDetalleDto | null>(null);
+  const teamForm = useRef<{ open: () => void }>(null);
+  const [confirmation, setConfirmation] = useState<{
+    kind: 'delete' | 'cancel';
+    event: EventoDto;
+  } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (confirmation) dialog.current?.showModal();
+  }, [confirmation]);
 
   const me = user?.idCursosUsuarios ?? -1;
 
@@ -122,23 +138,47 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+  }, [loadData, revision]);
 
   useEffect(() => {
     if (events.length === 0) {
       setSelectedEventId(null);
       return;
     }
-    if (selectedEventId === null || !events.some((evento) => evento.idEvento === selectedEventId)) {
-      const first = events[0];
+    const isInitial = !hasInitializedSelectionRef.current;
+    const selectedStillExists =
+      selectedEventId !== null && events.some((evento) => evento.idEvento === selectedEventId);
+
+    if ((isInitial && selectedEventId === null) || (selectedEventId !== null && !selectedStillExists)) {
+      hasInitializedSelectionRef.current = true;
+      const first = isInitial && initialEventId
+        ? events.find(event => event.idEvento === initialEventId)
+        : events[0];
       if (first) {
         setSelectedEventId(first.idEvento);
         setSelectedDate(getDateKey(first.fechaHora));
         setViewYear(Number(getDateKey(first.fechaHora).slice(0, 4)) || today.getFullYear());
         setViewMonth((Number(getDateKey(first.fechaHora).slice(5, 7)) || 1) - 1);
       }
+    } else if (isInitial) {
+      hasInitializedSelectionRef.current = true;
     }
-  }, [events, selectedEventId, today]);
+  }, [events, selectedEventId, today, initialEventId]);
+
+  const located = useRef(false);
+  useEffect(() => {
+    if (located.current || !initialEventId || loading || loadError) return;
+    if (!events.some(event => event.idEvento === initialEventId)) {
+      located.current = true;
+      setActionError('El evento del aviso ya no está disponible.');
+      return;
+    }
+    if (detail?.idEvento !== initialEventId) return;
+    located.current = true;
+    const team = initialTeamId ? document.getElementById('team-' + initialTeamId) : null;
+    if (initialTeamId && !team) setActionError('El equipo del aviso ya no está disponible.');
+    (team ?? document.getElementById('event-detail'))?.focus();
+  }, [detail, events, initialEventId, initialTeamId, loading, loadError]);
 
   useEffect(() => {
     if (selectedEventId === null) {
@@ -158,7 +198,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
     return () => {
       active = false;
     };
-  }, [selectedEventId, detailRefreshKey]);
+  }, [selectedEventId, detailRefreshKey, revision]);
 
   const filteredEvents = useMemo(() => {
     return events
@@ -197,7 +237,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   }, [viewYear, viewMonth]);
 
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
-  const activeEvent = detail ?? null;
+  const activeEvent = detail?.idEvento === selectedEventId ? detail : null;
   const isAdmin = user?.role === 'ADMINISTRADOR';
   const canManage = activeEvent !== null && (activeEvent.idOrganizador === me || isAdmin);
   const isAttending =
@@ -236,7 +276,22 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
       if (response.status !== 201) {
         throw new Error(response.data.detail ?? response.data.title ?? 'No se pudo crear.');
       }
-      setSelectedEventId(null);
+      const created = response.data;
+      // Keep selection valid while the list refreshes, even for the first event.
+      setEvents((current) => [...current, created]);
+      setDetail(created);
+      setSelectedEventId(created.idEvento);
+      const date = getDateKey(created.fechaHora);
+      setSelectedDate(date);
+      setViewYear(Number(date.slice(0, 4)));
+      setViewMonth(Number(date.slice(5, 7)) - 1);
+      if (typeFilter !== 'all' && typeFilter !== created.tipo) setTypeFilter('all');
+      if (!created.categorias.some((category) => category.idCategoria === categoryFilter)) {
+        setCategoryFilter('all');
+      }
+      if (created.tipo === EventoTipo.hackathon) {
+        setTeamPromptEvent(created);
+      }
     }
     setEditingEvent(null);
     await loadData();
@@ -244,7 +299,6 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
   };
 
   const deleteEvent = async (evento: EventoDto): Promise<void> => {
-    if (!window.confirm(`¿Eliminar "${evento.titulo}"?`)) return;
     setActionError('');
     try {
       const response = await eventosDelete(evento.idEvento);
@@ -255,6 +309,14 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
       await loadData();
     } catch (error) {
       setActionError(getErrorMessage(error, 'No se pudo eliminar el evento.'));
+    }
+  };
+
+  const requestAttendance = (event: EventoDto): void => {
+    if (event.asistentes.some((person) => person.idCursosUsuarios === me)) {
+      setConfirmation({ kind: 'cancel', event });
+    } else {
+      void toggleAttendance(event);
     }
   };
 
@@ -360,13 +422,6 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigateToRides(selectedEventId ?? undefined)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-slate-300 bg-[#111827] border border-slate-800 hover:border-slate-700 rounded-lg cursor-pointer"
-          >
-            Ir a Viajes <ArrowRight className="w-3.5 h-3.5" />
-          </button>
           <button
             type="button"
             onClick={() => openCreateForm(selectedDate)}
@@ -655,7 +710,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                                 aria-label={`Eliminar ${evento.titulo}`}
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  void deleteEvent(evento);
+                                  setConfirmation({ kind: 'delete', event: evento });
                                 }}
                                 className="p-1.5 text-rose-300 bg-rose-500/10 rounded-md cursor-pointer"
                               >
@@ -663,24 +718,21 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                               </button>
                             </>
                           )}
-                          <button
-                            type="button"
-                            disabled={
-                              attending &&
-                              evento.tipo === EventoTipo.hackathon &&
-                              evento.equipos.some((equipo) => equipo.idOwner === me)
-                            }
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedEventId(evento.idEvento);
-                              void toggleAttendance(evento);
-                            }}
-                            className={`px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
-                              attending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
-                            }`}
-                          >
-                            {attending ? 'Apuntado' : 'Apuntarme'}
-                          </button>
+                          {evento.tipo !== EventoTipo.hackathon && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedEventId(evento.idEvento);
+                                requestAttendance(evento);
+                              }}
+                              className={`px-3 py-1.5 text-xs rounded-md cursor-pointer ${
+                                attending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
+                              }`}
+                            >
+                              {attending ? 'Cancelar asistencia' : 'Apuntarme'}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -691,7 +743,7 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
           </div>
         )}
 
-        <aside className="xl:col-span-4 bg-[#111827] border border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
+        <aside id="event-detail" tabIndex={-1} className="scroll-mt-24 focus:ring-2 focus:ring-indigo-400 xl:col-span-4 bg-[#111827] border border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
             <div>
               <p className="text-xs text-slate-400">Fecha seleccionada</p>
@@ -731,7 +783,16 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
             </div>
           )}
 
-          {activeEvent ? (
+          {selectedDayEvents.length === 0 ? (
+            <div className="py-8 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-300">
+                No hay eventos para esta fecha
+              </p>
+              <p className="text-xs text-slate-500">
+                Selecciona otro día en el calendario o crea un nuevo evento aquí.
+              </p>
+            </div>
+          ) : activeEvent ? (
             <div className="space-y-5">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
@@ -792,29 +853,36 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void deleteEvent(activeEvent)}
+                      onClick={() => setConfirmation({ kind: 'delete', event: activeEvent })}
                       className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-rose-300 bg-rose-500/10 rounded-md cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Eliminar
                     </button>
                   </>
                 )}
-                <button
-                  type="button"
-                  disabled={attendanceBlocked}
-                  onClick={() => void toggleAttendance(activeEvent)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
-                    isAttending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
-                  }`}
-                  title={
-                    attendanceBlocked
-                      ? 'Eres owner de un equipo: transfiere el liderazgo o elimina el equipo antes de salir.'
-                      : undefined
-                  }
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  {isAttending ? 'Apuntado' : 'Apuntarme'}
-                </button>
+                {activeEvent.tipo !== EventoTipo.hackathon && (
+                  <button
+                    type="button"
+                    disabled={attendanceBlocked}
+                    onClick={() => requestAttendance(activeEvent)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-md cursor-pointer disabled:opacity-40 ${
+                      isAttending ? 'bg-slate-800 text-slate-200' : 'bg-indigo-600 text-white'
+                    }`}
+                    title={
+                      attendanceBlocked
+                        ? 'Eres owner de un equipo: transfiere el liderazgo o elimina el equipo antes de salir.'
+                        : undefined
+                    }
+                  >
+                    {!isAttending && <Check className="w-3.5 h-3.5" />}
+                    {isAttending ? 'Cancelar mi asistencia' : 'Apuntarme al evento'}
+                  </button>
+                )}
+                {activeEvent.tipo === EventoTipo.hackathon && (
+                  <span className="text-[11px] text-indigo-300">
+                    En los hackathons te apuntas creando o uniéndote a un equipo.
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => onNavigateToRides(activeEvent.idEvento)}
@@ -873,6 +941,8 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
                     evento={activeEvent}
                     currentUser={user}
                     usuarios={users}
+                    key={activeEvent.idEvento}
+                    formRef={teamForm}
                     onChanged={async () => {
                       await loadData();
                       setDetailRefreshKey((key) => key + 1);
@@ -901,6 +971,107 @@ export function EventosView({ onNavigateToRides }: EventosViewProps) {
           }}
           onSubmit={saveEvent}
         />
+      )}
+
+      {confirmation && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="confirm-event-title"
+          aria-describedby="confirm-event-description"
+          onClose={() => setConfirmation(null)}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-700 bg-[#111827] p-6 text-slate-100 shadow-2xl backdrop:bg-black/70"
+        >
+          <h2 id="confirm-event-title" className="font-display text-lg font-semibold">
+            {confirmation.kind === 'delete' ? '¿Eliminar evento?' : '¿Cancelar tu asistencia?'}
+          </h2>
+          <p id="confirm-event-description" className="mt-3 break-words text-sm text-slate-300">
+            {confirmation.kind === 'delete'
+              ? `Se eliminará «${confirmation.event.titulo}» para todos. Esta acción no se puede deshacer.`
+              : `Dejarás de figurar en la lista de asistentes de «${confirmation.event.titulo}».`}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button type="button" className="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800"
+              onClick={() => dialog.current?.close()}>
+              Volver
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-600"
+              onClick={() => {
+                dialog.current?.close();
+                setConfirmation(null);
+                if (confirmation.kind === 'delete') void deleteEvent(confirmation.event);
+                else void toggleAttendance(confirmation.event);
+              }}
+            >
+              {confirmation.kind === 'delete' ? 'Eliminar evento' : 'Cancelar mi asistencia'}
+            </button>
+          </div>
+        </dialog>
+      )}
+
+      {teamPromptEvent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="team-prompt-title"
+          className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 id="team-prompt-title" className="font-display text-lg font-semibold text-slate-50">
+                Hackathon publicado
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTeamPromptEvent(null)}
+                aria-label="Cerrar aviso"
+                className="p-1.5 text-slate-400 hover:text-slate-100 rounded-md hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-slate-100">
+                  ¿Quieres crear tu grupo de hackathon ahora?
+                </p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Acabas de crear <span className="text-slate-200 font-medium">{teamPromptEvent.titulo}</span>.
+                  Puedes abrir un equipo como owner ahora e invitar participantes, o formarlo más
+                  tarde desde el panel del evento.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#0B1120] border border-slate-800 text-xs text-slate-300 font-mono-tabular">
+                {formatDateKey(getDateKey(teamPromptEvent.fechaHora))} · {toTimeInput(teamPromptEvent.fechaHora)} ·{' '}
+                {teamPromptEvent.ubicacion}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setTeamPromptEvent(null)}
+                  className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-slate-100 cursor-pointer"
+                >
+                  Más tarde
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTeamPromptEvent(null);
+                    teamForm.current?.open();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  Crear equipo ahora
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
