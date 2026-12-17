@@ -20,6 +20,8 @@ import type { RideTrip, RideRequest } from '../types/viajes';
 import type { EventoDto, UsuarioCampusDto } from '../api/generated/models';
 import { Avatar } from './Avatar';
 import { ViajesMap } from './ViajesMap';
+import { RideLocationEditor } from './RideLocationEditor';
+import { TAJAMAR, samePoint, stopsFor, type Point, type Stop } from '../lib/ride-locations';
 import { useViajes } from '../hooks/useViajes';
 import { useAuth } from '../context/AuthContext';
 
@@ -85,12 +87,14 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingRideId, setEditingRideId] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(true);
-  const [selectedRideId, setSelectedRideId] = useState<string | null>(filteredRides[0]?.id ?? null);
+  const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   // Create/Edit ride form state
-  const [origin, setOrigin] = useState<string>('');
-  const [destination, setDestination] = useState<string>('Campus Tech Principal');
+  const [stops, setStops] = useState<[Stop, Stop]>([{ label: '' }, TAJAMAR]);
+  const [draft, setDraft] = useState<Point>();
+  const selectedRide = filteredRides.find(r => r.id === selectedRideId);
+  const revealMap = useRef(false);
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split('T')[0] ?? '';
@@ -107,14 +111,38 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   const [splitExpenses, setSplitExpenses] = useState<boolean>(true);
   const [driverObservations, setDriverObservations] = useState('');
   const [formError, setFormError] = useState('');
+  useEffect(() => {
+    if (!showCreateModal) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isMutating) setShowCreateModal(false);
+    };
+    document.addEventListener('keydown', close);
+    return () => {
+      document.body.style.overflow = before;
+      document.removeEventListener('keydown', close);
+    };
+  }, [showCreateModal, isMutating]);
 
   useEffect(() => {
-    if (filteredRides.length > 0 && !filteredRides.find(r => r.id === selectedRideId)) {
-      setSelectedRideId(filteredRides[0]?.id ?? null);
-    } else if (filteredRides.length === 0) {
-      setSelectedRideId(null);
+    if (isLoadingRides) return;
+    if (!selectedRide) setSelectedRideId(null);
+    if (showMap && revealMap.current && mapContainerRef.current) {
+      mapContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      revealMap.current = false;
     }
-  }, [filteredRides]);
+  }, [selectedRide, showMap, isLoadingRides]);
+
+  function showRideOnMap(id: string) {
+    setSelectedRideId(id);
+    setShowMap(true);
+    if (mapContainerRef.current) {
+      mapContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      revealMap.current = true;
+    }
+  }
 
   const located = useRef(false);
   const [missingRide, setMissingRide] = useState(false);
@@ -130,15 +158,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     ride.focus();
   }, [initialRideId, isLoadingRides, isLoadingUsers, isLoadingEvents, ridesError]);
 
-  useEffect(() => {
-    const presetEventId = eventFilter !== 'all' ? eventFilter : '';
-    const presetEvent = presetEventId ? events.find(e => String(e.idEvento) === presetEventId) : undefined;
-    if (!editingRideId) {
-      setDestination(presetEvent?.ubicacion || 'Campus Tech Principal');
-      setDate(presetEvent ? (presetEvent.fechaHora.split('T')[0] ?? date) : date);
-      setEventId(presetEventId);
-    }
-  }, [eventFilter, events, editingRideId, date]);
+
 
   const profileMap = useMemo(() => {
     const map = new Map<string, UsuarioCampusDto>();
@@ -166,8 +186,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     const presetEvent = presetEventId ? eventMap.get(presetEventId) : undefined;
     const presetDate = presetEvent ? (presetEvent.fechaHora.split('T')[0] ?? date) : date;
     setEditingRideId(null);
-    setOrigin('');
-    setDestination(presetEvent?.ubicacion || 'Campus Tech Principal');
+    setStops([{ label: '' }, TAJAMAR]);
+    setDraft(undefined);
     setDate(presetDate);
     setTime('08:45');
     setHasReturn(false);
@@ -183,8 +203,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
 
   const openEditRideModal = (ride: RideTrip) => {
     setEditingRideId(ride.id);
-    setOrigin(ride.origen);
-    setDestination(ride.destino);
+    setStops(stopsFor(ride));
+    setDraft(undefined);
     setDate(ride.date);
     setTime(ride.time);
     setHasReturn(ride.hasReturn);
@@ -200,8 +220,22 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
 
   const handleCreateSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!origin.trim() || !destination.trim()) {
-      setFormError('Indica un punto de origen y destino.');
+    if (isMutating) return;
+    const [start, end] = stops;
+    const existing = rides.find(r => r.id === editingRideId);
+    const unchanged = existing && (existing.eventId ?? '') === eventId &&
+      stopsFor(existing).every((previous, i) => previous.label === stops[i]?.label &&
+        ((!previous.point && !stops[i]?.point) || samePoint(previous.point, stops[i]?.point)));
+    if (draft) {
+      setFormError('Confirma o descarta el punto del mapa antes de continuar.');
+      return;
+    }
+    if (!unchanged && (!start.point || !end.point)) {
+      setFormError('Confirma la salida y el destino con la búsqueda o en el mapa.');
+      return;
+    }
+    if (!unchanged && !eventId && !stops.some(value => samePoint(value.point, TAJAMAR.point))) {
+      setFormError('Elige Tajamar como salida o destino, o vincula un evento.');
       return;
     }
     if (totalSeats < 1 || totalSeats > 8) {
@@ -223,8 +257,12 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     }
 
     const ridePayload = {
-      origen: origin.trim(),
-      destino: destination.trim(),
+      origen: start.label.trim(),
+      destino: end.label.trim(),
+      origenLatitud: start.point?.lat,
+      origenLongitud: start.point?.lng,
+      destinoLatitud: end.point?.lat,
+      destinoLongitud: end.point?.lng,
       date,
       time,
       hasReturn,
@@ -234,12 +272,12 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
       totalSeats: Number(totalSeats),
       splitExpenses,
       driverObservations:
-        driverObservations.trim() || 'Trayecto directo al campus. Puntualidad de 5 minutos.',
+        driverObservations.trim() || 'Sin observaciones.',
     };
 
     try {
       if (editingRideId) {
-        const existing = rides.find((r) => r.id === editingRideId);
+
         const acceptedCount = existing
           ? existing.requests.filter((r) => r.estado === 'aceptada').length
           : 0;
@@ -251,16 +289,21 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
         }
         await updateRide(editingRideId, ridePayload);
       } else {
-        await createRide(ridePayload);
+        const id = await createRide(ridePayload);
+        setSelectedRideId(String(id));
       }
-
+      if (editingRideId) setSelectedRideId(editingRideId);
+      setFilter('all');
+      setEventFilter('all');
+      setSearchQuery('');
+      setShowMap(true);
+      revealMap.current = true;
       setEditingRideId(null);
-      setOrigin('');
       setDriverObservations('');
       setFormError('');
       setShowCreateModal(false);
-    } catch {
-      // Error handled by hook
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "No se pudo guardar el trayecto.");
     }
   };
 
@@ -299,7 +342,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
               Trayectos Compartidos
             </h1>
             <p className="text-sm text-slate-400">
-              Publica rutas de ida o ida y vuelta, vincúlalas a un evento del campus o solicita plaza
+              Publica rutas de ida o ida y vuelta, vincúlalas a un evento o solicita plaza
               revisando las observaciones del conductor.
             </p>
           </div>
@@ -333,7 +376,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
               Trayectos Compartidos
             </h1>
             <p className="text-sm text-slate-400">
-              Publica rutas de ida o ida y vuelta, vincúlalas a un evento del campus o solicita plaza
+              Publica rutas de ida o ida y vuelta, vincúlalas a un evento o solicita plaza
               revisando las observaciones del conductor.
             </p>
           </div>
@@ -377,7 +420,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
             Trayectos Compartidos
           </h1>
           <p className="text-sm text-slate-400">
-            Publica rutas de ida o ida y vuelta, vincúlalas a un evento del campus o solicita plaza
+            Publica rutas de ida o ida y vuelta, vincúlalas a un evento o solicita plaza
             revisando las observaciones del conductor.
           </p>
         </div>
@@ -479,15 +522,11 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
         </div>
       </div>
 
-      {/* Interactive Campus Route Map */}
+      {/* Mapa del trayecto seleccionado */}
       {showMap && (
         <div ref={mapContainerRef} className="isolate">
-          <ViajesMap
-            rides={filteredRides}
-            selectedRideId={selectedRideId}
-            onSelectRide={(id) => setSelectedRideId(id)}
-            profiles={users}
-          />
+          <ViajesMap stops={selectedRide ? stopsFor(selectedRide) : undefined}
+            onClear={() => setSelectedRideId(null)}/>
         </div>
       )}
 
@@ -518,7 +557,12 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredRides.map((ride) => {
-            const driver = profileMap.get(ride.driverId);
+            const driver = profileMap.get(ride.driverId) ?? {
+              nombre: ride.nombreConductor,
+              imagen: ride.imagenConductor,
+              vehiculo: ride.vehiculoConductor,
+              curso: null,
+            };
             const isDriver = ride.driverId === currentUserId;
             const acceptedRequests = ride.requests.filter((r) => r.estado === 'aceptada');
             const pendingRequests = ride.requests.filter((r) => r.estado === 'pendiente');
@@ -587,12 +631,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedRideId(ride.id);
-                        setShowMap(true);
-                        mapContainerRef.current?.scrollIntoView({
-                          behavior: 'smooth',
-                          block: 'nearest',
-                        });
+                        showRideOnMap(ride.id);
                       }}
                       className="text-[11px] font-medium text-indigo-300 hover:text-indigo-200 whitespace-nowrap shrink-0 cursor-pointer"
                     >
@@ -608,58 +647,56 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                   )}
 
                   {/* Driver Info */}
-                  {driver && (
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar
-                          src={driver.imagen ?? undefined}
-                          name={driver.nombre}
-                          size="md"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-slate-200 truncate">
-                            {driver.nombre}
-                            {isDriver ? ' (Tú · Conductor)' : ''}
-                          </p>
-                          <p className="text-[11px] text-slate-400 truncate">
-                            {driver.curso ?? 'Sin curso'}
-                            {driver.vehiculo ? ` · ${driver.vehiculo}` : ''}
-                          </p>
-                        </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar
+                        src={driver.imagen ?? undefined}
+                        name={driver.nombre}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-200 truncate">
+                          {driver.nombre}
+                          {isDriver ? ' (Tú · Conductor)' : ''}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {driver.curso ?? 'Sin curso'}
+                          {driver.vehiculo ? ` · ${driver.vehiculo}` : ''}
+                        </p>
                       </div>
-
-                      {isDriver && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditRideModal(ride);
-                            }}
-                            aria-label="Editar trayecto"
-                            title="Editar trayecto"
-                            className="p-2 text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm('¿Eliminar este trayecto? Se notificará a los pasajeros.')) {
-                                deleteRide(ride.id);
-                              }
-                            }}
-                            aria-label="Eliminar trayecto"
-                            title="Eliminar trayecto"
-                            className="p-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
                     </div>
-                  )}
+
+                    {isDriver && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditRideModal(ride);
+                          }}
+                          aria-label="Editar trayecto"
+                          title="Editar trayecto"
+                          className="p-2 text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm('¿Eliminar este trayecto? Se notificará a los pasajeros.')) {
+                              deleteRide(ride.id);
+                            }
+                          }}
+                          aria-label="Eliminar trayecto"
+                          title="Eliminar trayecto"
+                          className="p-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Driver Observations */}
                   <div className="pt-3 border-t border-slate-800/80 space-y-1.5">
@@ -714,8 +751,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
 
                     {ride.requests.length === 0 ? (
                       <p className="text-xs text-slate-500">
-                        Ningún estudiante ha solicitado plaza todavía. Cambia a otro perfil de
-                        prueba para probar el envío de solicitudes.
+                        Ningún estudiante ha solicitado plaza todavía.
                       </p>
                     ) : (
                       <div className="space-y-3">
@@ -851,7 +887,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
           aria-labelledby="create-ride-title"
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-lg max-h-[90vh] flex flex-col bg-[#111827] border border-slate-800 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-6xl max-h-[94dvh] flex flex-col bg-[#111827] border border-slate-800 rounded-xl shadow-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
               <h2 id="create-ride-title" className="font-display text-lg font-semibold text-slate-50">
                 {editingRideId ? 'Editar trayecto' : 'Publicar trayecto como conductor'}
@@ -859,6 +895,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
+                disabled={isMutating}
                 aria-label="Cerrar modal"
                 className="p-1.5 text-slate-400 hover:text-slate-100 rounded-md hover:bg-slate-800 transition-colors cursor-pointer"
               >
@@ -866,45 +903,12 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="p-6 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="ride-origin" className="block text-xs font-medium text-slate-300">
-                    Origen
-                  </label>
-                  <input
-                    id="ride-origin"
-                    type="text"
-                    list="campus-locations-list"
-                    value={origin}
-                    onChange={(e) => setOrigin(e.target.value)}
-                    placeholder="Ej. Estación Central"
-                    className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="ride-dest" className="block text-xs font-medium text-slate-300">
-                    Destino
-                  </label>
-                  <input
-                    id="ride-dest"
-                    type="text"
-                    list="campus-locations-list"
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <datalist id="campus-locations-list">
-                  <option value="Campus Tech Principal" />
-                  <option value="Campus Tech Sur" />
-                  <option value="Estación Central" />
-                  <option value="Metro Avenida Norte" />
-                  <option value="Plaza España" />
-                  <option value="Residencia Universitaria Oeste" />
-                </datalist>
-              </div>
+            <form onSubmit={handleCreateSubmit} className="flex min-h-0 flex-col">
+              <div className="grid gap-6 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:grid-cols-[1.12fr_1fr]">
+              <RideLocationEditor stops={stops} linked={!!eventId} draft={draft} setDraft={setDraft}
+                onChange={values => { setStops(values); setFormError(''); }}/>
+              <div className="min-w-0 space-y-4">
+              <h3 className="text-sm font-semibold text-slate-100">Detalles del viaje</h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
@@ -1022,7 +1026,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                 <select
                   id="ride-event"
                   value={eventId}
-                  onChange={(e) => setEventId(e.target.value)}
+                  onChange={(e) => { setEventId(e.target.value); setFormError(''); }}
                   className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                 >
                   <option value="">Sin evento vinculado (trayecto general)</option>
@@ -1087,9 +1091,11 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                 </div>
               </div>
 
-              {formError && <p className="text-xs text-rose-400">{formError}</p>}
+              </div>
+              </div>
+              {formError && <p role="alert" className="px-5 py-2 text-sm text-rose-300">{formError}</p>}
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 px-5 py-3 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}

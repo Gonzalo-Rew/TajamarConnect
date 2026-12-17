@@ -54,3 +54,20 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+.ride-pin > div {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: -2px 3px 8px #0f172a66;
+}
+.ride-pin span {
+  color: white;
+  font: 800 14px/1 system-ui;
+  transform: rotate(45deg);
+}
+.leaflet-container.ride-map-edit { cursor: crosshair; }
