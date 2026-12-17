@@ -26,6 +26,7 @@ import { getErrorMessage } from '../lib/api-errors';
 
 interface EquiposHackathonProps {
   evento: EventoDetalleDto;
+  closed: boolean;
   currentUser: AuthenticatedUserDto;
   usuarios: UsuarioCampusDto[];
   formRef: Ref<{ open: () => void }>;
@@ -59,6 +60,7 @@ function normalizeSearch(value: string): string {
 
 export function EquiposHackathon({
   evento,
+  closed,
   currentUser,
   usuarios,
   formRef,
@@ -81,6 +83,7 @@ export function EquiposHackathon({
   useEffect(() => {
     const controller = new AbortController();
     setRequestError(false);
+    if (closed) return;
     equiposListRequests(evento.idEvento, { signal: controller.signal }).then(response => {
       if (controller.signal.aborted) return;
       if (response.status === 200) setRequests(response.data);
@@ -89,7 +92,7 @@ export function EquiposHackathon({
       if (!controller.signal.aborted) setRequestError(true);
     });
     return () => controller.abort();
-  }, [evento, refresh]);
+  }, [evento, refresh, closed]);
 
   const isOwner = (equipo: EquipoHackathonDto): boolean => equipo.idOwner === me;
   const confirmed = (equipo: EquipoHackathonDto, id: number): boolean =>
@@ -253,7 +256,7 @@ export function EquiposHackathon({
             {evento.equipos.length} equipos
           </span>
         </div>
-        {!myTeam && (
+        {!closed && !myTeam && (
           <button
             type="button"
             disabled={busy}
@@ -266,7 +269,7 @@ export function EquiposHackathon({
         )}
       </div>
 
-      {myInvitations.length > 0 && (
+      {!closed && myInvitations.length > 0 && (
         <div className="space-y-2">
           {myInvitations.map((equipo) => (
             <div
@@ -307,7 +310,7 @@ export function EquiposHackathon({
         <div className="space-y-3">
           {evento.equipos.map((equipo) => {
             const owner = isOwner(equipo);
-            const manage = owner || moderator;
+            const manage = moderator || (owner && !closed);
             const applications = requests.filter(r => r.idEquipo === equipo.idEquipo);
             const applied = applications.some(r => r.idCursosUsuariosEmisor === me);
             const member = confirmed(equipo, me);
@@ -358,7 +361,7 @@ export function EquiposHackathon({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {!myTeam && !pending(equipo, me) && !requestError && (
+                  {!closed && !myTeam && !pending(equipo, me) && !requestError && (
                     applied ? <span className="text-sm text-amber-300">Solicitud pendiente</span> :
                       <button type="button" className="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-60"
                         disabled={busy || equipo.miembros.length >= equipo.maxMiembros}
@@ -369,7 +372,7 @@ export function EquiposHackathon({
                         {equipo.miembros.length >= equipo.maxMiembros ? 'Equipo completo' : 'Solicitar unirme'}
                       </button>
                   )}
-                  {manage && applications.map(request => (
+                  {!closed && manage && applications.map(request => (
                     <div key={request.idNotificacion} className="flex w-full flex-wrap items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
                       <span className="mr-auto">{request.nombreEmisor ?? request.mensaje}</span>
                       {(['accepted', 'declined'] as const).map(decision => (
@@ -413,7 +416,7 @@ export function EquiposHackathon({
                     </>
                   )}
 
-                  {member && !owner && (
+                  {!closed && member && !owner && (
                     <button
                       type="button"
                       disabled={busy}
@@ -431,7 +434,7 @@ export function EquiposHackathon({
                     </button>
                   )}
 
-                  {manage &&
+                  {!closed && manage &&
                     confirmedMembers
                       .filter((miembro) => miembro.idCursosUsuarios !== equipo.idOwner)
                       .map((miembro) => (
@@ -457,7 +460,7 @@ export function EquiposHackathon({
                         </button>
                       ))}
 
-                  {manage &&
+                  {!closed && manage &&
                     pendingMembers.map((miembro) => (
                       <button
                         key={`cancel-${miembro.idCursosUsuarios}`}
@@ -490,7 +493,7 @@ export function EquiposHackathon({
       {actionError && <p role="alert" className="text-sm text-rose-300">{actionError}</p>}
       {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
 
-      {form && (
+      {form && (!closed || (form.editingTeam && moderator)) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           <form
             onSubmit={(event) => void handleFormSubmit(event)}
@@ -548,7 +551,7 @@ export function EquiposHackathon({
               />
             </div>
 
-            <div className="space-y-2">
+            {!closed && <div className="space-y-2">
               <label htmlFor="equipo-buscar" className="text-xs text-slate-300">
                 Compañeros del curso activo
               </label>
@@ -622,7 +625,7 @@ export function EquiposHackathon({
                   })
                 )}
               </div>
-            </div>
+            </div>}
 
             {formError && <p className="text-xs text-rose-400">{formError}</p>}
 

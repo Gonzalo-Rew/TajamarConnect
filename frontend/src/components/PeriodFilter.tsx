@@ -6,6 +6,10 @@ const campusDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 
+export function hasEnded(start: string, end: string | null | undefined, now: number) {
+  return Date.parse(end || start) <= now;
+}
+
 export function usePeriod() {
   const [period, setPeriod] = useState<Period>('all');
   const [hidePast, setHidePast] = useState(true);
@@ -19,7 +23,7 @@ export function usePeriod() {
   const day = Date.parse(today);
   const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
   function includes(start: string, end?: string | null) {
-    if (hidePast && Date.parse(end || start) < now) return false;
+    if (hidePast && hasEnded(start, end, now)) return false;
     if (period === 'all') return true;
     const date = campusDate.format(new Date(start));
     if (period === 'month') return date.slice(0, 7) === today.slice(0, 7);
