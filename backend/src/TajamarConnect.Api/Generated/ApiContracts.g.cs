@@ -173,14 +173,14 @@ namespace TajamarConnect.Api.Generated
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<EquipoHackathonDto>> Equipos_Update([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, [Microsoft.AspNetCore.Mvc.FromBody] [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] UpdateEquipoHackathonRequestDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+        /// Elimina el equipo (solo IDOWNER), avisa a sus miembros y desactiva sus avisos pendientes
         /// </summary>
         /// <returns>Equipo eliminado</returns>
         [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Equipos_Delete([Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEvento, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int idEquipo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
-        /// Une directamente al usuario autenticado al equipo si hay plazas libres
+        /// Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
         /// </summary>
         /// <returns>Usuario unido al equipo</returns>
         [Microsoft.AspNetCore.Mvc.HttpPost, Microsoft.AspNetCore.Mvc.Route("api/eventos/{idEvento}/equipos/{idEquipo}/unirse")]
@@ -317,6 +317,13 @@ namespace TajamarConnect.Api.Generated
         /// <returns>Bandeja de notificaciones</returns>
         [Microsoft.AspNetCore.Mvc.HttpGet, Microsoft.AspNetCore.Mvc.Route("api/notificaciones")]
         public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<BandejaNotificacionesDto>> Notificaciones_List(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <summary>
+        /// Elimina todas las notificaciones del usuario autenticado
+        /// </summary>
+        /// <returns>Notificaciones eliminadas</returns>
+        [Microsoft.AspNetCore.Mvc.HttpDelete, Microsoft.AspNetCore.Mvc.Route("api/notificaciones")]
+        public abstract System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Notificaciones_DeleteAll(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <summary>
         /// Marca una notificación propia como leída

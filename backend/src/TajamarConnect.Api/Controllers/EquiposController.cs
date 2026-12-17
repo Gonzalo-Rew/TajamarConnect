@@ -328,6 +328,26 @@ public sealed class EquiposController(
             notif.Tipo = "info";
         }
 
+        var memberIds = equipo.MiembrosEquipoHackathons
+            .Select(m => m.Idcursosusuarios)
+            .Distinct()
+            .Where(id => id != user.IdCursosUsuarios)
+            .ToList();
+
+        foreach (var memberId in memberIds)
+        {
+            CampusDataMapper.AddNotificacion(
+                db,
+                idDestino: memberId,
+                idEmisor: user.IdCursosUsuarios,
+                modoInteraccion: "simple",
+                tipo: "team_update",
+                titulo: "Equipo eliminado",
+                mensaje: $"El equipo «{nombreEquipo}» ha sido eliminado por su owner.",
+                estado: "info",
+                idEvento: idEvento);
+        }
+
         db.MiembrosEquipoHackathons.RemoveRange(equipo.MiembrosEquipoHackathons);
         db.EquiposHackathons.Remove(equipo);
 
@@ -382,6 +402,15 @@ public sealed class EquiposController(
             return ProblemResults.Conflict("Ya estás confirmado en un equipo para este hackathon.");
         }
 
+        var existingMember = equipo.MiembrosEquipoHackathons
+            .FirstOrDefault(m => m.Idcursosusuarios == user.IdCursosUsuarios);
+
+        if (existingMember is null || existingMember.Estado != "pendiente")
+        {
+            return ProblemResults.Conflict(
+                "Para unirte a un equipo debes tener una invitación pendiente.");
+        }
+
         var confirmedCount = equipo.MiembrosEquipoHackathons.Count(m => m.Estado == "confirmado");
         if (confirmedCount >= equipo.MaxMiembros)
         {
@@ -390,24 +419,7 @@ public sealed class EquiposController(
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var existingMember = equipo.MiembrosEquipoHackathons
-            .FirstOrDefault(m => m.Idcursosusuarios == user.IdCursosUsuarios);
-
-        if (existingMember is not null)
-        {
-            existingMember.Estado = "confirmado";
-        }
-        else
-        {
-            db.MiembrosEquipoHackathons.Add(new MiembrosEquipoHackathon
-            {
-                Idequipo = idEquipo,
-                Idevento = idEvento,
-                Idcursosusuarios = user.IdCursosUsuarios,
-                Estado = "confirmado",
-                FechaCreacion = DateTime.UtcNow
-            });
-        }
+        existingMember.Estado = "confirmado";
 
         await EnsureAsistenciaAsync(idEvento, user.IdCursosUsuarios, cancellationToken);
         await DiscardOtherPendingInvitesAsync(idEvento, user.IdCursosUsuarios, exceptEquipoId: idEquipo, cancellationToken);
