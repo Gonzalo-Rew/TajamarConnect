@@ -163,7 +163,11 @@ export function useViajes(currentUserId: string | null, initialEventFilter?: num
       if (filter === 'split' && !ride.splitExpenses) return false;
       if (filter === 'roundtrip' && !ride.hasReturn) return false;
       if (filter === 'mine' && !isDriver && !isPassenger) return false;
-      if (eventFilter !== 'all' && ride.eventId !== eventFilter) return false;
+      if (eventFilter === 'none') {
+        if (ride.eventId) return false;
+      } else if (eventFilter !== 'all' && ride.eventId !== eventFilter) {
+        return false;
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
