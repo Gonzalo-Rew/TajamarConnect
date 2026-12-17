@@ -1,11 +1,10 @@
 import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
 import type { FormEvent } from 'react';
-import { Check, Crown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, X } from 'lucide-react';
+import { Check, Crown, Pencil, Plus, Trash2, UserMinus, Users, X } from 'lucide-react';
 import {
   equiposCancelInvitation,
   equiposCreate,
   equiposDelete,
-  equiposJoin,
   equiposLeave,
   equiposRespondInvitation,
   equiposTransferOwner,
@@ -83,6 +82,20 @@ export function EquiposHackathon({
     );
   const myTeam = evento.equipos.find((equipo) => confirmed(equipo, me));
   const myInvitations = evento.equipos.filter((equipo) => pending(equipo, me));
+
+  const editingTeamId = form?.editingTeam?.idEquipo ?? null;
+  const confirmedElsewhereIds = useMemo(() => {
+    const ids = new Set<number>();
+    evento.equipos.forEach((equipo) => {
+      if (equipo.idEquipo === editingTeamId) return;
+      equipo.miembros.forEach((miembro) => {
+        if (miembro.estado === MiembroEquipoEstado.confirmado) {
+          ids.add(miembro.idCursosUsuarios);
+        }
+      });
+    });
+    return ids;
+  }, [evento.equipos, editingTeamId]);
 
   const runAction = async (action: () => Promise<unknown>, successMessage: string): Promise<void> => {
     setActionError('');
@@ -269,8 +282,6 @@ export function EquiposHackathon({
           {evento.equipos.map((equipo) => {
             const owner = isOwner(equipo);
             const member = confirmed(equipo, me);
-            const pendingMe = pending(equipo, me);
-            const isFull = equipo.miembros.filter((m) => m.estado === MiembroEquipoEstado.confirmado).length >= equipo.maxMiembros;
             const confirmedMembers = equipo.miembros.filter(
               (m) => m.estado === MiembroEquipoEstado.confirmado,
             );
@@ -344,24 +355,6 @@ export function EquiposHackathon({
                         <Trash2 className="w-3 h-3" /> Eliminar
                       </button>
                     </>
-                  )}
-
-                  {!member && !pendingMe && !myTeam && !isFull && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(async () => {
-                          const response = await equiposJoin(evento.idEvento, equipo.idEquipo);
-                          if (response.status !== 200) {
-                            throw new Error(response.data.detail ?? response.data.title ?? 'No se pudo unir.');
-                          }
-                        }, 'Te has unido al equipo.')
-                      }
-                      className="inline-flex items-center gap-1 text-[11px] text-indigo-300 cursor-pointer"
-                    >
-                      <UserPlus className="w-3 h-3" /> Unirme
-                    </button>
                   )}
 
                   {member && !owner && (
@@ -517,39 +510,59 @@ export function EquiposHackathon({
                     Sin resultados para “{searchTerm.trim()}”.
                   </p>
                 ) : (
-                  filteredUsuarios.map((usuario) => (
-                    <label
-                      key={usuario.idCursosUsuarios}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-slate-300 hover:bg-slate-800/60"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={
-                          form.memberIds.includes(usuario.idCursosUsuarios) ||
-                          form.invitedIds.includes(usuario.idCursosUsuarios)
-                        }
-                        disabled={form.memberIds.includes(usuario.idCursosUsuarios)}
-                        onChange={() => {
-                          if (form.memberIds.includes(usuario.idCursosUsuarios)) return;
-                          const alreadyInvited = form.invitedIds.includes(usuario.idCursosUsuarios);
-                          const count = form.memberIds.length + form.invitedIds.length;
-                          if (!alreadyInvited && count >= form.maxMiembros - 1) return;
-                          toggleFormId('invitedIds', usuario.idCursosUsuarios);
-                        }}
-                        className="accent-indigo-500"
-                      />
-                      <span className="truncate">
-                        {usuario.nombre}
-                        {usuario.apellidos ? ` ${usuario.apellidos}` : ''} · {usuario.email}
-                      </span>
-                      {form.memberIds.includes(usuario.idCursosUsuarios) && (
-                        <span className="ml-auto text-[10px] text-emerald-300">Confirmado</span>
-                      )}
-                      {form.invitedIds.includes(usuario.idCursosUsuarios) && (
-                        <span className="ml-auto text-[10px] text-amber-300">Invitado</span>
-                      )}
-                    </label>
-                  ))
+                  filteredUsuarios.map((usuario) => {
+                    const inAnotherTeam = confirmedElsewhereIds.has(usuario.idCursosUsuarios);
+                    return (
+                      <label
+                        key={usuario.idCursosUsuarios}
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-slate-300 hover:bg-slate-800/60 ${
+                          inAnotherTeam ? 'opacity-60' : ''
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={
+                            form.memberIds.includes(usuario.idCursosUsuarios) ||
+                            form.invitedIds.includes(usuario.idCursosUsuarios)
+                          }
+                          disabled={
+                            inAnotherTeam || form.memberIds.includes(usuario.idCursosUsuarios)
+                          }
+                          onChange={() => {
+                            if (
+                              inAnotherTeam ||
+                              form.memberIds.includes(usuario.idCursosUsuarios)
+                            ) {
+                              return;
+                            }
+                            const alreadyInvited = form.invitedIds.includes(
+                              usuario.idCursosUsuarios,
+                            );
+                            const count = form.memberIds.length + form.invitedIds.length;
+                            if (!alreadyInvited && count >= form.maxMiembros - 1) return;
+                            toggleFormId('invitedIds', usuario.idCursosUsuarios);
+                          }}
+                          className="accent-indigo-500"
+                        />
+                        <span className="truncate">
+                          {usuario.nombre}
+                          {usuario.apellidos ? ` ${usuario.apellidos}` : ''} · {usuario.email}
+                        </span>
+                        {inAnotherTeam ? (
+                          <span className="ml-auto text-[10px] text-slate-500">En otro equipo</span>
+                        ) : (
+                          <>
+                            {form.memberIds.includes(usuario.idCursosUsuarios) && (
+                              <span className="ml-auto text-[10px] text-emerald-300">Confirmado</span>
+                            )}
+                            {form.invitedIds.includes(usuario.idCursosUsuarios) && (
+                              <span className="ml-auto text-[10px] text-amber-300">Invitado</span>
+                            )}
+                          </>
+                        )}
+                      </label>
+                    );
+                  })
                 )}
               </div>
             </div>

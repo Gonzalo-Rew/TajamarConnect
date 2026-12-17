@@ -850,7 +850,7 @@ export const equiposUpdate = async (idEvento: number,
 
 
 /**
- * @summary Elimina el equipo (solo IDOWNER), borra sus miembros y pasa sus notificaciones a info
+ * @summary Elimina el equipo (solo IDOWNER), avisa a sus miembros y desactiva sus avisos pendientes
  */
 export type equiposDeleteResponse204 = {
   data: void
@@ -905,7 +905,7 @@ export const equiposDelete = async (idEvento: number,
 
 
 /**
- * @summary Une directamente al usuario autenticado al equipo si hay plazas libres
+ * @summary Une al usuario autenticado al equipo solo si tiene una invitación pendiente y hay plazas libres
  */
 export type equiposJoinResponse200 = {
   data: EquipoHackathonDto
@@ -1789,6 +1789,49 @@ export const notificacionesList = async ( options?: RequestInit): Promise<notifi
   {      
     ...options,
     method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary Elimina todas las notificaciones del usuario autenticado
+ */
+export type notificacionesDeleteAllResponse204 = {
+  data: void
+  status: 204
+}
+
+export type notificacionesDeleteAllResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+    
+export type notificacionesDeleteAllResponseSuccess = (notificacionesDeleteAllResponse204) & {
+  headers: Headers;
+};
+export type notificacionesDeleteAllResponseError = (notificacionesDeleteAllResponse401) & {
+  headers: Headers;
+};
+
+export type notificacionesDeleteAllResponse = (notificacionesDeleteAllResponseSuccess | notificacionesDeleteAllResponseError)
+
+export const getNotificacionesDeleteAllUrl = () => {
+
+
+  
+
+  return `/api/notificaciones`
+}
+
+export const notificacionesDeleteAll = async ( options?: RequestInit): Promise<notificacionesDeleteAllResponse> => {
+  
+  return customFetch<notificacionesDeleteAllResponse>(getNotificacionesDeleteAllUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
     
     
   }
