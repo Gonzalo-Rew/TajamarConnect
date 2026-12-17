@@ -15,3 +15,7 @@
 - Al desvincular un viaje por eliminación del evento, mantener sus solicitudes activas. Al eliminar el propio viaje o equipo, desactivar sus avisos pendientes sin reescribir decisiones anteriores. Sin cambios de tablas. Limitar título y mensaje a 150 y 500 unidades UTF-16 y respetar los límites del historial.
 - Al eliminar un equipo de hackathon, notificar a todos sus miembros confirmados y pendientes (excepto al owner que lo elimina) con `team_update` informativo de que el equipo fue eliminado; las invitaciones pendientes del equipo quedan desactivadas.
 - Pruebas de aceptación: rechazo y reinvitación, retirada y nueva solicitud, aviso obsoleto, lectura y borrado, cursor sin duplicados, contador global, eliminación del evento con viaje, móvil de 320 px, navegación al elemento exacto y actualización sin recargar la página.
+
+## Peticiones de acceso a equipos
+
+Usar team_update interactiva pendiente dirigida al responsable, con emisor solicitante, evento y equipo. El aviso es también la solicitud y no se puede borrar mientras esté pendiente. Al resolver, desactivar las acciones y enviar team_update simple al solicitante. Mantener los avisos informativos y las invitaciones existentes. Verificar respuesta desde bandeja y equipo sin doble alta.

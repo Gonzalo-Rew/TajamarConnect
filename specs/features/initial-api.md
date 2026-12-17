@@ -36,7 +36,7 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
    - En eventos de tipo `'evento'`, se asocian `categoriaIds[]` en `EVENTO_CATEGORIA` y `MAX_POR_GRUPO` es `null`.
    - En eventos de tipo `'hackathon'`, `MAX_POR_GRUPO >= 2` y no se asocian categorías.
    - Al crear un evento se asigna `IDORGANIZADOR = IDCURSOSUSUARIOS` sin insertar al creador en `EVENTO_ASISTENTES`. El organizador conserva sus permisos y participa por las mismas vías que los demás usuarios.
-   - Solo `IDORGANIZADOR` o un usuario con rol `ADMINISTRADOR` pueden editar o eliminar un evento. Al editar o eliminar se emite notificación `event_update` (`MODO_INTERACCION = 'simple'`) a los asistentes inscritos; al eliminar se borran en transacción los registros hijos y se desvincula `TRAYECTOS.IDEVENTO = NULL`.
+   - Solo `IDORGANIZADOR` o un usuario con rol `ADMINISTRADOR` o `PROFESOR` pueden editar o eliminar un evento. Al editar o eliminar se emite notificación `event_update` (`MODO_INTERACCION = 'simple'`) a los asistentes inscritos; al eliminar se borran en transacción los registros hijos y se eliminan los trayectos vinculados y sus solicitudes.
 4. **Asistencia (`POST` / `DELETE /api/eventos/{idEvento}/asistencia`):**
    - Inscripción única por `(IDEVENTO, IDCURSOSUSUARIOS)`.
    - En hackathons (`TIPO='hackathon'`), la inscripción directa por `POST /api/eventos/{idEvento}/asistencia` se rechaza con `409 Conflict`; la asistencia se obtiene exclusivamente al crear o unirse a un equipo (los endpoints `Equipos_*` aseguran la fila en `EVENTO_ASISTENTES`).
@@ -45,12 +45,12 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
    - Un usuario solo puede estar `'confirmado'` en un equipo por hackathon.
    - Al crear equipo, el creador queda como `IDOWNER` y miembro `'confirmado'`; `invitedIds[]` se insertan como `'pendiente'` respetando `MAX_MIEMBROS` y reciben notificación `team_invite` (`MODO_INTERACCION = 'interactiva'`).
    - Unirse a un equipo (`Equipos_Join`) requiere una invitación pendiente del usuario en ese equipo; si no existe, devuelve `409 Conflict`. No existe alta libre en equipos.
-   - Solo `IDOWNER` puede editar el equipo, eliminarlo, retirar invitaciones pendientes o transferir `IDOWNER` a otro miembro `'confirmado'`.
+   - El responsable o un moderador puede editar el equipo, eliminarlo, retirar invitaciones pendientes o transferir `IDOWNER` a otro miembro `'confirmado'`.
    - Al eliminar un equipo, se notifica con `team_update` (`ESTADO = 'info'`, `MODO_INTERACCION = 'simple'`) a todos los miembros confirmados y pendientes distintos del owner, indicando que el equipo fue eliminado; las notificaciones/invitaciones pendientes del equipo se desactivan y se desvincula `IDEQUIPO`.
    - El `IDOWNER` no puede salir del equipo sin antes transferir el rol o eliminar el equipo (`409 Conflict`).
 6. **Viajes Compartidos (`/api/trayectos/...`):**
    - Si `TIENE_VUELTA = 1`, `FECHA_HORA_VUELTA` es obligatoria y `> FECHA_HORA`.
-   - Solo `IDCONDUCTOR` puede editar, eliminar o responder solicitudes (`aceptada` / `rechazada`), validando que `PLAZAS_TOTALES` no sea menor que las solicitudes aceptadas.
+   - El conductor o un moderador puede editar, eliminar o responder solicitudes (`aceptada` / `rechazada`), validando que `PLAZAS_TOTALES` no sea menor que las solicitudes aceptadas.
    - El conductor no puede solicitar plaza en su propio trayecto ni duplicar solicitudes (`UNIQUE (IDTRAYECTO, IDPASAJERO)`).
 7. **Notificaciones e Historial (`/api/notificaciones/...`, `/api/actividad`):**
    - Filtradas siempre por el `IDCURSOSUSUARIOS` del usuario autenticado (`IDCURSOSUSUARIOS_DESTINO` en `NOTIFICACIONES`, `IDCURSOSUSUARIOS` en `HISTORIAL_ACTIVIDAD`).
@@ -115,3 +115,7 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
 - [x] **CA-1:** `AppDbContext` y las 15 entidades están generados desde la BD existente sin `EnsureCreated` ni migraciones destructivas.
 - [x] **CA-2:** Todos los controladores heredan de las clases `*ControllerBase` generadas por NSwag en `Generated/ApiContracts.g.cs` y devuelven los DTOs generados.
 - [x] **CA-3:** `npm run spec:lint` y `npm run verify` pasan con 0 errores.
+
+## Moderación y solicitudes de equipo
+
+PROFESOR y ADMINISTRADOR son roles institucionales de moderación. Validar en servidor en cada operación. Pueden editar o eliminar eventos, viajes y equipos, gestionar sus miembros, invitaciones, responsable y resolver solicitudes de equipo y viaje. Mantener las mismas reglas de aforo e identidad. No suplantar al titular, modificar roles ni leer bandejas ajenas. La asistencia, pertenencia y reserva propia siguen siendo personales. Ver también las fichas de eventos, viajes, perfil y notificaciones.

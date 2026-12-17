@@ -202,3 +202,7 @@ Cada extremo admite un par completo o dos valores nulos para datos anteriores. A
 | `ETIQUETA_ESTADO` | `EtiquetaEstado` | `nvarchar(50)` | No | Etiqueta visible en la línea de tiempo |
 | `TONO` | `Tono` | `varchar(20)` | No | Tono visual; valores permitidos por `historial_tono_check`: `'info'`, `'success'`, `'warning'`, `'danger'` o `'neutral'` |
 | `FECHA_REGISTRO` | `FechaRegistro` | `datetime` | No | Default `(getdate())` |
+
+### Solicitudes de acceso a equipos
+
+Una NOTIFICACION team_update interactiva pendiente con equipo, evento, emisor solicitante y destino responsable representa una solicitud activa. Garantizar una sola pendiente por solicitante y equipo mediante transacción. No requiere nuevas tablas. El borrado de un evento elimina explícitamente sus trayectos y solicitudes dentro de la transacción.

@@ -83,3 +83,7 @@ Permitir al usuario autenticado consultar y actualizar su perfil dentro del camp
 - [ ] **CA-5:** Un evento con asistencia aparece y abre su detalle. Tras cancelar asistencia desaparece aunque permanezca el registro histórico.
 - [ ] **CA-6:** Verificar solicitudes aceptadas, pendientes y rechazadas, así como trayectos propios y varias fechas de una serie. Abrir la salida elegida por idTrayecto.
 - [ ] **CA-7:** Consultar fechas anteriores, filtrar el historial y reintentar un listado fallido sin perder el acceso a los demás. Comprobar navegación por teclado y en móvil.
+
+## Moderación de perfiles
+
+PROFESOR y ADMINISTRADOR pueden seleccionar una matrícula de Usuarios_List y editar observaciones y vehículo mediante Perfil_Moderate. Reutilizar límites y actualizar el perfil de esa matrícula sin cambiar la sesión propia, identidad, credenciales ni roles. Denegar a otros usuarios con 403. No se crean tablas ni se modifica el modelo de los DTO.
