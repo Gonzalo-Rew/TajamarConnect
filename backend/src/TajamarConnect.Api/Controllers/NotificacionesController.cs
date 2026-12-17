@@ -31,6 +31,7 @@ public sealed class NotificacionesController(
 
         var items = await db.Notificaciones
             .AsNoTracking()
+            .Include(n => n.IdeventoNavigation).Include(n => n.IdtrayectoNavigation)
             .Include(n => n.IdcursosusuariosEmisorNavigation)
                 .ThenInclude(cu => cu!.IdusuarioNavigation)
             .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios)
@@ -57,6 +58,7 @@ public sealed class NotificacionesController(
         }
 
         var notif = await db.Notificaciones
+            .Include(n => n.IdeventoNavigation).Include(n => n.IdtrayectoNavigation)
             .Include(n => n.IdcursosusuariosEmisorNavigation)
                 .ThenInclude(cu => cu!.IdusuarioNavigation)
             .FirstOrDefaultAsync(
@@ -118,7 +120,8 @@ public sealed class NotificacionesController(
             .FirstOrDefaultAsync(
                 n => n.Idnotificacion == idNotificacion &&
                      n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
-                !(n.Tipo == "team_update" && n.Estado == "pendiente"),
+                !(n.Tipo == "team_update" && n.Estado == "pendiente" && n.IdeventoNavigation != null &&
+                  (n.IdeventoNavigation.FechaHoraFin ?? n.IdeventoNavigation.FechaHora) > DateTime.UtcNow),
                 cancellationToken);
 
         if (notif is null)
@@ -143,7 +146,8 @@ public sealed class NotificacionesController(
 
         var items = await db.Notificaciones
             .Where(n => n.IdcursosusuariosDestino == user.IdCursosUsuarios &&
-                !(n.Tipo == "team_update" && n.Estado == "pendiente"))
+                !(n.Tipo == "team_update" && n.Estado == "pendiente" && n.IdeventoNavigation != null &&
+                  (n.IdeventoNavigation.FechaHoraFin ?? n.IdeventoNavigation.FechaHora) > DateTime.UtcNow))
             .ToListAsync(cancellationToken);
 
         if (items.Count > 0)

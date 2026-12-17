@@ -23,6 +23,10 @@ public sealed partial class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         if (user.IdCursosUsuarios <= 0)
         {
             return ProblemResults.BadRequest("El usuario no posee una matrícula activa.");
@@ -162,6 +166,15 @@ public sealed partial class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+        {
+            if (!user.CanModerate()) return ProblemResults.Conflict("El evento ha finalizado.");
+            // Moderation of archived teams never changes membership or sends invitations.
+            body.MemberIds = null;
+            body.InvitedIds = null;
+        }
+
 
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.IdeventoNavigation)
@@ -305,6 +318,10 @@ public sealed partial class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .Include(eq => eq.Notificaciones)
@@ -380,6 +397,10 @@ public sealed partial class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         if (user.IdCursosUsuarios <= 0)
         {
@@ -468,6 +489,10 @@ public sealed partial class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .FirstOrDefaultAsync(eq => eq.Idequipo == idEquipo && eq.Idevento == idEvento, cancellationToken);
@@ -517,6 +542,10 @@ public sealed partial class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
@@ -639,6 +668,10 @@ public sealed partial class EquiposController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)
             .FirstOrDefaultAsync(eq => eq.Idequipo == idEquipo && eq.Idevento == idEvento, cancellationToken);
@@ -679,6 +712,10 @@ public sealed partial class EquiposController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         var equipo = await db.EquiposHackathons
             .Include(eq => eq.MiembrosEquipoHackathons)

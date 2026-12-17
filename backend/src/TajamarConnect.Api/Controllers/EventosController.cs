@@ -143,6 +143,10 @@ public sealed class EventosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         var evento = await db.Eventos
             .Include(e => e.EventoCategoria)
             .Include(e => e.EventoAsistentes)
@@ -232,6 +236,10 @@ public sealed class EventosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (!user.CanModerate() && await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var evento = await db.Eventos
@@ -342,6 +350,10 @@ public sealed class EventosController(
             return ProblemResults.Unauthorized();
         }
 
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
+
         if (user.IdCursosUsuarios <= 0)
         {
             return ProblemResults.BadRequest("El usuario no posee una matrícula activa.");
@@ -412,6 +424,10 @@ public sealed class EventosController(
         {
             return ProblemResults.Unauthorized();
         }
+
+        if (await ParticipationWindow.EventEnded(db, idEvento, cancellationToken))
+            return ProblemResults.Conflict("El evento ha finalizado.");
+
 
         var evento = await db.Eventos
             .AsNoTracking()
