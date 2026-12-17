@@ -1,3 +1,5 @@
+import { PeriodFilter, usePeriod } from './PeriodFilter';
+import { canModerate } from '../lib/moderation';
 import { CalendarDays as SectionIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -212,6 +214,9 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
       .sort((a, b) => a.fechaHora.localeCompare(b.fechaHora));
   }, [events, typeFilter, categoryFilter]);
 
+  const period = usePeriod();
+  const listedEvents = filteredEvents.filter(event => period.includes(event.fechaHora, event.fechaHoraFin));
+
   const eventsByDate = useMemo(() => {
     const map = new Map<string, EventoDto[]>();
     filteredEvents.forEach((evento) => {
@@ -237,9 +242,18 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
     return cells;
   }, [viewYear, viewMonth]);
 
-  const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
-  const activeEvent = detail?.idEvento === selectedEventId ? detail : null;
-  const isAdmin = user?.role === 'ADMINISTRADOR';
+  const selectedDayEvents = viewMode === 'calendar'
+    ? eventsByDate.get(selectedDate) ?? []
+    : listedEvents.filter(event => getDateKey(event.fechaHora) === selectedDate);
+  const firstListed = listedEvents[0];
+  const selectionVisible = listedEvents.some(event => event.idEvento === selectedEventId);
+  useEffect(() => {
+    if (viewMode !== 'list' || selectionVisible || !firstListed) return;
+    setSelectedEventId(firstListed.idEvento);
+    setSelectedDate(getDateKey(firstListed.fechaHora));
+  }, [viewMode, selectionVisible, firstListed]);
+  const activeEvent = (viewMode === 'calendar' || selectionVisible) && detail?.idEvento === selectedEventId ? detail : null;
+  const isAdmin = canModerate(user?.role);
   const canManage = activeEvent !== null && (activeEvent.idOrganizador === me || isAdmin);
   const isAttending =
     activeEvent?.asistentes.some((asistente) => asistente.idCursosUsuarios === me) ?? false;
@@ -349,7 +363,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
     return first ? CATEGORY_SWATCH[first.colorClave] ?? 'bg-cyan-400' : 'bg-cyan-400';
   };
 
-  if (loading) {
+  if (loading && !events.length) {
     return (
       <div className="min-h-[40vh] flex items-center justify-center text-sm text-slate-400">
         Cargando eventos...
@@ -465,6 +479,8 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
           ))}
         </div>
       )}
+
+      {viewMode === 'list' && <PeriodFilter value={period} />}
 
       {(loadError || actionError) && (
         <div className="px-4 py-3 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg">
@@ -619,15 +635,15 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
         ) : (
           <div className="xl:col-span-8 bg-[#111827] border border-slate-800 rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="font-display text-lg font-semibold text-slate-100">Próximos eventos</h2>
+              <h2 className="font-display text-lg font-semibold text-slate-100">Eventos</h2>
               <span className="text-xs text-slate-500 font-mono-tabular">
-                {filteredEvents.length} en total
+                {listedEvents.length} en total
               </span>
             </div>
-            {filteredEvents.length === 0 ? (
+            {listedEvents.length === 0 ? (
               <div className="p-10 text-center space-y-3">
                 <CalendarDays className="w-6 h-6 text-slate-500 mx-auto" />
-                <p className="text-sm text-slate-200">No hay eventos en esta categoría.</p>
+                <p className="text-sm text-slate-200">No hay eventos con estos filtros.</p>
                 <button
                   type="button"
                   onClick={() => openCreateForm(selectedDate)}
@@ -638,7 +654,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
               </div>
             ) : (
               <div className="divide-y divide-slate-800/80">
-                {filteredEvents.map((evento) => {
+                {listedEvents.map((evento) => {
                   const attending = evento.asistentes.some((a) => a.idCursosUsuarios === me);
                   const canEditRow = evento.idOrganizador === me || isAdmin;
                   return (
@@ -988,7 +1004,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
           </h2>
           <p id="confirm-event-description" className="mt-3 break-words text-sm text-slate-300">
             {confirmation.kind === 'delete'
-              ? `Se eliminará «${confirmation.event.titulo}» para todos. Esta acción no se puede deshacer.`
+              ? `Se eliminará «${confirmation.event.titulo}» junto con sus viajes vinculados y las solicitudes de plaza. Esta acción no se puede deshacer.`
               : `Dejarás de figurar en la lista de asistentes de «${confirmation.event.titulo}».`}
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">

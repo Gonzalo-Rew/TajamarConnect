@@ -90,11 +90,15 @@ export function TopNav({
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
-              <button
+              <a
                 aria-current={isActive ? 'page' : undefined}
                 key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
+                href={'/' + item.id}
+                onClick={event => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  onSelectTab(item.id);
+                }}
                 className={`relative px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors
  cursor-pointer ${
    isActive ? "text-slate-50" : "text-slate-400 hover:text-slate-200"
@@ -107,7 +111,7 @@ export function TopNav({
                     className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-indigo-500 rounded-full"
                   />
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -201,9 +205,11 @@ export function TopNav({
                 </div>
 
                 <div className="px-2 pt-1 space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <a
+                    href="/perfil"
+                    onClick={event => {
+                      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
                       setMenuOpen(false);
                       onSelectTab('perfil');
                     }}
@@ -215,7 +221,7 @@ export function TopNav({
                   >
                     <UserRound className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Mi perfil</span>
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
@@ -243,18 +249,22 @@ export function TopNav({
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (
-            <button
+            <a
               aria-current={isActive ? 'page' : undefined}
               key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
+              href={'/' + item.id}
+              onClick={event => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  onSelectTab(item.id);
+                }}
               className={`px-3 py-2 text-xs font-medium rounded-md whitespace-nowrap transition-colors
  cursor-pointer ${
    isActive ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"
  }`}
             >
               {item.label}
-            </button>
+            </a>
           );
         })}
       </nav>

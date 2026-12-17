@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import {
-  bandejaList, equiposRespondInvitation, notificacionesDelete, notificacionesDeleteAll,
+  bandejaList, equiposRespondRequest, equiposRespondInvitation, notificacionesDelete, notificacionesDeleteAll,
   notificacionesMarkAllRead, notificacionesMarkRead, trayectosGetById, trayectosRespondSolicitud,
 } from '../api/generated/api';
 import type { BandejaListFiltro, NotificacionDto } from '../api/generated/models';
@@ -31,7 +31,12 @@ function destination(item: NotificacionDto): MainTab | null {
 
 async function respond(item: NotificacionDto, accept: boolean) {
   const { idEvento, idEquipo, idTrayecto, idNotificacion } = item;
-  if (item.tipo === 'team_invite' && idEvento && idEquipo) {
+  if (item.tipo === 'team_update' && idEvento && idEquipo) {
+    const result = await equiposRespondRequest(idEvento, idEquipo, {
+      idNotificacion, decision: accept ? 'accepted' : 'declined',
+    });
+    if (result.status !== 204) throw new Error(result.data.detail ?? 'No se pudo responder a la solicitud.');
+  } else if (item.tipo === 'team_invite' && idEvento && idEquipo) {
     const result = await equiposRespondInvitation(idEvento, idEquipo, {
       idNotificacion, decision: accept ? 'accepted' : 'declined',
     });
@@ -248,7 +253,7 @@ export function NotificacionesPopover({
             ¿Borrar todas las notificaciones?
           </h2>
           <p id="confirm-delete-all-description" className="mt-3 text-sm text-slate-300">
-            Se eliminarán todas tus notificaciones de la bandeja. Esta acción no se puede deshacer.
+            Se conservarán las solicitudes de acceso a equipos pendientes. Se eliminarán los demás avisos. Esta acción no se puede deshacer.
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
             <button
@@ -268,7 +273,7 @@ export function NotificacionesPopover({
                   if ((await notificacionesDeleteAll()).status !== 204) {
                     throw new Error('No se pudieron borrar las notificaciones.');
                   }
-                }, 'Todas las notificaciones se han borrado.');
+                }, 'Bandeja actualizada.');
               }}
             >
               Borrar todas

@@ -1,3 +1,5 @@
+import { PeriodFilter, usePeriod } from './PeriodFilter';
+import { canModerate } from '../lib/moderation';
 import { RepeatFields, SeriesDialog, initialRule, previewDates } from './RideSeries';
 import { CarFront as SectionIcon } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -97,7 +99,26 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
   // Create/Edit ride form state
   const [stops, setStops] = useState<[Stop, Stop]>([{ label: '' }, TAJAMAR]);
   const [draft, setDraft] = useState<Point>();
-  const selectedRide = filteredRides.find(r => r.id === selectedRideId);
+  const period = usePeriod();
+  const [chosenDates, setChosenDates] = useState<Record<string, string>>({});
+  const grouped = new Map<string, RideTrip[]>();
+  for (const ride of filteredRides) {
+    if (!period.includes(ride.departure, ride.returnAt)) continue;
+    const key = ride.idSerie ?? ride.id;
+    const dates = grouped.get(key);
+    if (dates) dates.push(ride);
+    else grouped.set(key, [ride]);
+  }
+
+  const visibleRides = Array.from(grouped.values(), dates => {
+    dates.sort((a, b) => Date.parse(a.departure) - Date.parse(b.departure));
+    const selected = chosenDates[dates[0]?.idSerie ?? ''] ?? initialRideId?.toString();
+    return dates.find(r => r.id === selected)
+      ?? dates.find(r => Date.parse(r.departure) >= period.now)
+      ?? dates.at(-1);
+  }).filter((ride): ride is RideTrip => !!ride)
+    .sort((a, b) => Date.parse(a.departure) - Date.parse(b.departure));
+  const selectedRide = visibleRides.find(r => r.id === selectedRideId);
   const revealMap = useRef(false);
   const [date, setDate] = useState<string>(() => {
     const today = new Date();
@@ -176,6 +197,11 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
   const [missingRide, setMissingRide] = useState(false);
   useEffect(() => {
     if (!initialRideId || located.current || isLoadingRides || isLoadingUsers || isLoadingEvents || ridesError) return;
+    const linked = rides.find(r => r.idTrayecto === initialRideId);
+    if (linked && !period.includes(linked.departure, linked.returnAt)) {
+      period.setHidePast(false);
+      return;
+    }
     located.current = true;
     const ride = document.getElementById('ride-' + initialRideId);
     if (!ride) {
@@ -184,7 +210,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
     }
     setSelectedRideId(String(initialRideId));
     ride.focus();
-  }, [initialRideId, isLoadingRides, isLoadingUsers, isLoadingEvents, ridesError]);
+  }, [initialRideId, isLoadingRides, isLoadingUsers, isLoadingEvents, ridesError, rides, period.hidePast]);
 
 
 
@@ -339,6 +365,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
         setSelectedRideId(String(id));
       }
       if (editingRideId) setSelectedRideId(editingRideId);
+      period.setPeriod('all');
       setFilter('all');
       if (eventFilter !== eventId) setEventFilter('all');
       setSearchQuery('');
@@ -572,6 +599,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
         </div>
       </div>
 
+      <PeriodFilter value={period} />
+
       {eventFilter !== 'all' && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-sm">
           <p role="status" className="min-w-0 break-words">
@@ -593,7 +622,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
       )}
 
       {/* Rides Grid */}
-      {filteredRides.length === 0 ? (
+      {visibleRides.length === 0 ? (
         <div className="bg-[#111827] border border-slate-800 rounded-xl p-10 text-center space-y-3">
           <Car className="w-6 h-6 text-slate-500 mx-auto" />
           <div className="space-y-1">
@@ -609,6 +638,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
             onClick={() => {
               setFilter('all');
               setEventFilter('all');
+              period.setPeriod('all');
+              period.setHidePast(false);
               setSearchQuery('');
             }}
             className="px-4 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
@@ -618,7 +649,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {filteredRides.map((ride) => {
+          {visibleRides.map((ride) => {
             const driver = profileMap.get(ride.driverId) ?? {
               nombre: ride.nombreConductor,
               imagen: ride.imagenConductor,
@@ -626,6 +657,9 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
               curso: null,
             };
             const isDriver = ride.driverId === currentUserId;
+            const manage = isDriver || canModerate(authUser?.role);
+            const seriesId = ride.idSerie;
+            const dates = seriesId ? grouped.get(seriesId) : undefined;
             const acceptedRequests = ride.requests.filter((r) => r.estado === 'aceptada');
             const pendingRequests = ride.requests.filter((r) => r.estado === 'pendiente');
             const seatsUsed = acceptedRequests.length;
@@ -638,7 +672,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
 
             return (
               <article
-                key={ride.id}
+                key={ride.idSerie ?? ride.id}
                 tabIndex={-1}
                 id={'ride-' + ride.id}
                 onClick={() => setSelectedRideId(ride.id)}
@@ -648,6 +682,22 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     : 'border-slate-800'
                 }`}
               >
+                {dates && seriesId && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3 text-sm">
+                    <span className="font-semibold text-indigo-200">Recurrente · {dates.length} {dates.length === 1 ? 'salida' : 'salidas'}</span>
+                    <label className="flex min-w-0 flex-wrap items-center gap-2">Fecha
+                      <select className="max-w-full rounded-lg border bg-slate-900 p-2" value={ride.id}
+                        onClick={event => event.stopPropagation()}
+                        onChange={event => {
+                          const id = event.target.value;
+                          setChosenDates(previous => ({ ...previous, [seriesId]: id }));
+                          setSelectedRideId(id);
+                        }}>
+                        {dates.map(date => <option key={date.id} value={date.id}>{formatRideDate(date.date)} · {date.time}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
                 <div className="space-y-4">
                   {/* Top clean unboxed metadata line */}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
@@ -728,7 +778,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                       </div>
                     </div>
 
-                    {isDriver && (
+                    {manage && (
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
@@ -799,7 +849,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                 </div>
 
                 {/* Role-based Footer: Driver approval panel OR Passenger request controls */}
-                {isDriver ? (
+                {manage && (
                   <div className="pt-4 border-t border-slate-800 space-y-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-200">
@@ -903,7 +953,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                       </div>
                     )}
                   </div>
-                ) : (
+                )}
+                {!isDriver && (
                   <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     {myRequest ? (
                       <>
@@ -936,10 +987,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                     )}
                   </div>
                 )}
-                {ride.idSerie && (
+                {ride.idSerie && !isDriver && (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 p-3 text-sm text-indigo-200">
-                    <span>Viaje recurrente</span>
-                    {!isDriver && currentUserId && (
+                    <span>Reservas de la serie</span>
+                    {currentUserId && (
                       <button type="button" className="rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-500"
                         onClick={() => setSeries(ride.idSerie ?? null)}>
                         {myRequest ? 'Gestionar reservas' : 'Solicitar varios días'}

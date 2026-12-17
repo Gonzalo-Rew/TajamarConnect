@@ -159,7 +159,7 @@ export function NotificacionCard({
           )}
 
           {notification.modoInteraccion === 'interactiva' && notification.estado === 'pendiente' &&
-            ((notification.tipo === 'team_invite' && !!notification.idEquipo && !!notification.idEvento) ||
+            (((notification.tipo === 'team_invite' || notification.tipo === 'team_update') && !!notification.idEquipo && !!notification.idEvento) ||
              (notification.tipo === 'ride_request' && !!notification.idTrayecto && !!notification.idCursosUsuariosEmisor)) && (
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={isMutating} onClick={() => void onRespond(true)}
@@ -179,6 +179,7 @@ export function NotificacionCard({
                 Marcar como leída
               </button>
             )}
+            {!(notification.tipo === 'team_update' && notification.estado === 'pendiente') && (
             <button
               type="button"
               onClick={() => void onDelete(notification.idNotificacion)}
@@ -187,6 +188,7 @@ export function NotificacionCard({
             >
               Eliminar
             </button>
+            )}
           </div>
         </div>
       </div>

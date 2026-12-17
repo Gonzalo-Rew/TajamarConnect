@@ -1,8 +1,13 @@
-import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
+import { canModerate } from '../lib/moderation';
+import type { NotificacionDto } from '../api/generated/models';
+import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from 'react';
 import type { FormEvent } from 'react';
 import { Check, Crown, Pencil, Plus, Trash2, UserMinus, Users, X } from 'lucide-react';
 import {
   equiposCancelInvitation,
+  equiposListRequests,
+  equiposRequestAccess,
+  equiposRespondRequest,
   equiposCreate,
   equiposDelete,
   equiposLeave,
@@ -69,6 +74,23 @@ export function EquiposHackathon({
   const maxAllowed = Math.max(2, evento.maxPorGrupo ?? 12);
   const me = currentUser.idCursosUsuarios;
 
+  const moderator = canModerate(currentUser.role);
+  const [requests, setRequests] = useState<NotificacionDto[]>([]);
+  const [requestError, setRequestError] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setRequestError(false);
+    equiposListRequests(evento.idEvento, { signal: controller.signal }).then(response => {
+      if (controller.signal.aborted) return;
+      if (response.status === 200) setRequests(response.data);
+      else setRequestError(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setRequestError(true);
+    });
+    return () => controller.abort();
+  }, [evento, refresh]);
+
   const isOwner = (equipo: EquipoHackathonDto): boolean => equipo.idOwner === me;
   const confirmed = (equipo: EquipoHackathonDto, id: number): boolean =>
     equipo.miembros.some(
@@ -103,6 +125,7 @@ export function EquiposHackathon({
     setBusy(true);
     try {
       await action();
+      setRefresh(n => n + 1);
       await onChanged();
       setNotice(successMessage);
     } catch (error) {
@@ -121,7 +144,7 @@ export function EquiposHackathon({
   useImperativeHandle(formRef, () => ({ open: openCreateForm }));
 
   const openEditForm = (equipo: EquipoHackathonDto): void => {
-    if (!isOwner(equipo)) return;
+    if (!isOwner(equipo) && !moderator) return;
     setForm({
       editingTeam: equipo,
       nombre: equipo.nombre,
@@ -145,13 +168,13 @@ export function EquiposHackathon({
   const filteredUsuarios = useMemo(() => {
     const query = normalizeSearch(searchTerm);
     return usuarios.filter((usuario) => {
-      if (usuario.idCursosUsuarios === me) return false;
+      if (usuario.idCursosUsuarios === (form?.editingTeam?.idOwner ?? me)) return false;
       if (!query) return true;
       const fullName = normalizeSearch(`${usuario.nombre} ${usuario.apellidos ?? ''}`);
       const email = normalizeSearch(usuario.email);
       return fullName.includes(query) || email.includes(query);
     });
-  }, [usuarios, searchTerm, me]);
+  }, [usuarios, searchTerm, me, form?.editingTeam?.idOwner]);
 
   const toggleFormId = (field: 'memberIds' | 'invitedIds', id: number): void => {
     if (!form) return;
@@ -219,6 +242,9 @@ export function EquiposHackathon({
 
   return (
     <div className="space-y-4">
+      {requestError && <p role="alert" className="text-sm text-rose-300">
+        No se pudieron cargar las solicitudes. <button className="underline" onClick={() => setRefresh(n => n + 1)}>Reintentar</button>
+      </p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-indigo-300" />
@@ -281,6 +307,9 @@ export function EquiposHackathon({
         <div className="space-y-3">
           {evento.equipos.map((equipo) => {
             const owner = isOwner(equipo);
+            const manage = owner || moderator;
+            const applications = requests.filter(r => r.idEquipo === equipo.idEquipo);
+            const applied = applications.some(r => r.idCursosUsuariosEmisor === me);
             const member = confirmed(equipo, me);
             const confirmedMembers = equipo.miembros.filter(
               (m) => m.estado === MiembroEquipoEstado.confirmado,
@@ -329,7 +358,34 @@ export function EquiposHackathon({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {owner && (
+                  {!myTeam && !pending(equipo, me) && !requestError && (
+                    applied ? <span className="text-sm text-amber-300">Solicitud pendiente</span> :
+                      <button type="button" className="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-60"
+                        disabled={busy || equipo.miembros.length >= equipo.maxMiembros}
+                        onClick={() => void runAction(async () => {
+                          const res = await equiposRequestAccess(evento.idEvento, equipo.idEquipo);
+                          if (res.status !== 204) throw new Error(res.data.detail ?? 'No se pudo enviar la solicitud.');
+                        }, 'Solicitud enviada al responsable del equipo.')}>
+                        {equipo.miembros.length >= equipo.maxMiembros ? 'Equipo completo' : 'Solicitar unirme'}
+                      </button>
+                  )}
+                  {manage && applications.map(request => (
+                    <div key={request.idNotificacion} className="flex w-full flex-wrap items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+                      <span className="mr-auto">{request.nombreEmisor ?? request.mensaje}</span>
+                      {(['accepted', 'declined'] as const).map(decision => (
+                        <button key={decision} type="button" disabled={busy}
+                          className={decision === 'accepted' ? 'rounded-lg bg-indigo-600 px-3 py-2 text-white' : 'p-2 text-rose-300'}
+                          onClick={() => void runAction(async () => {
+                            const result = await equiposRespondRequest(evento.idEvento, equipo.idEquipo,
+                              { idNotificacion: request.idNotificacion, decision });
+                            if (result.status !== 204) throw new Error(result.data.detail ?? 'No se pudo responder.');
+                          }, decision === 'accepted' ? 'Solicitud aceptada.' : 'Solicitud rechazada.')}>
+                          {decision === 'accepted' ? 'Aceptar' : 'Rechazar'}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                  {manage && (
                     <>
                       <button
                         type="button"
@@ -375,9 +431,9 @@ export function EquiposHackathon({
                     </button>
                   )}
 
-                  {owner &&
+                  {manage &&
                     confirmedMembers
-                      .filter((miembro) => miembro.idCursosUsuarios !== me)
+                      .filter((miembro) => miembro.idCursosUsuarios !== equipo.idOwner)
                       .map((miembro) => (
                         <button
                           key={`transfer-${miembro.idCursosUsuarios}`}
@@ -401,7 +457,7 @@ export function EquiposHackathon({
                         </button>
                       ))}
 
-                  {owner &&
+                  {manage &&
                     pendingMembers.map((miembro) => (
                       <button
                         key={`cancel-${miembro.idCursosUsuarios}`}
@@ -431,8 +487,8 @@ export function EquiposHackathon({
         </div>
       )}
 
-      {actionError && <p className="text-[11px] text-rose-400">{actionError}</p>}
-      {notice && <p className="text-[11px] text-emerald-300">{notice}</p>}
+      {actionError && <p role="alert" className="text-sm text-rose-300">{actionError}</p>}
+      {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
 
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
@@ -511,6 +567,7 @@ export function EquiposHackathon({
                   </p>
                 ) : (
                   filteredUsuarios.map((usuario) => {
+                    const existingMember = form.editingTeam && confirmed(form.editingTeam, usuario.idCursosUsuarios);
                     const inAnotherTeam = confirmedElsewhereIds.has(usuario.idCursosUsuarios);
                     return (
                       <label
@@ -525,14 +582,11 @@ export function EquiposHackathon({
                             form.memberIds.includes(usuario.idCursosUsuarios) ||
                             form.invitedIds.includes(usuario.idCursosUsuarios)
                           }
-                          disabled={
-                            inAnotherTeam || form.memberIds.includes(usuario.idCursosUsuarios)
-                          }
+                          disabled={inAnotherTeam}
                           onChange={() => {
-                            if (
-                              inAnotherTeam ||
-                              form.memberIds.includes(usuario.idCursosUsuarios)
-                            ) {
+                            if (inAnotherTeam) return;
+                            if (existingMember) {
+                              toggleFormId('memberIds', usuario.idCursosUsuarios);
                               return;
                             }
                             const alreadyInvited = form.invitedIds.includes(
@@ -554,6 +608,9 @@ export function EquiposHackathon({
                           <>
                             {form.memberIds.includes(usuario.idCursosUsuarios) && (
                               <span className="ml-auto text-[10px] text-emerald-300">Confirmado</span>
+                            )}
+                            {existingMember && !form.memberIds.includes(usuario.idCursosUsuarios) && (
+                              <span className="ml-auto text-xs text-rose-300">Se retirará al guardar</span>
                             )}
                             {form.invitedIds.includes(usuario.idCursosUsuarios) && (
                               <span className="ml-auto text-[10px] text-amber-300">Invitado</span>
