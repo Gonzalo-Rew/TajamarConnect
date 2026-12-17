@@ -1148,7 +1148,23 @@ export function ViajesView({ onNavigateToEvents, initialRideId, initialEventFilt
                 <select
                   id="ride-event"
                   value={eventId}
-                  onChange={(e) => { setEventId(e.target.value); setRepeat(initialRule); setFormError(''); }}
+                  onChange={(e) => {
+                    const nextEventId = e.target.value;
+                    setEventId(nextEventId);
+                    setRepeat(initialRule);
+                    setFormError('');
+                    if (!nextEventId) {
+                      setStops(([currentStart]) => [currentStart, TAJAMAR]);
+                    } else {
+                      const selectedEvt = eventMap.get(nextEventId);
+                      if (selectedEvt?.ubicacion) {
+                        setStops(([currentStart]) => [
+                          currentStart,
+                          { label: selectedEvt.ubicacion, point: undefined },
+                        ]);
+                      }
+                    }
+                  }}
                   className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                 >
                   <option value="">Sin evento vinculado (trayecto general)</option>
