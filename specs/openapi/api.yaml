@@ -352,7 +352,7 @@ paths:
     put:
       tags:
         - Equipos
-      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+      summary: Actualiza nombre, idea, aforo máximo del equipo e invitados del equipo (solo IDOWNER)
       operationId: Equipos_Update
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'

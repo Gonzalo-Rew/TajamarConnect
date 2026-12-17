@@ -43,7 +43,7 @@ Exponer la API HTTP inicial de **TajamarConnect** sobre la base de datos SQL Ser
    - Cancelar asistencia devuelve `409 Conflict` si el usuario es `IDOWNER` de un equipo en ese hackathon; si es miembro no-owner, se le retira también del equipo.
 5. **Equipos de Hackathon (`/api/eventos/{idEvento}/equipos/...`):**
    - Un usuario solo puede estar `'confirmado'` en un equipo por hackathon.
-   - Al crear equipo, el creador queda como `IDOWNER` y miembro `'confirmado'`; `invitedIds[]` se insertan como `'pendiente'` respetando `MAX_MIEMBROS` y reciben notificación `team_invite` (`MODO_INTERACCION = 'interactiva'`).
+   - Al crear equipo, el creador queda como `IDOWNER` y miembro `'confirmado'`; `invitedIds[]` se insertan como `'pendiente'` respetando `aforo máximo del equipo` y reciben notificación `team_invite` (`MODO_INTERACCION = 'interactiva'`).
    - Solo `IDOWNER` puede editar el equipo, eliminarlo, retirar invitaciones pendientes o transferir `IDOWNER` a otro miembro `'confirmado'`.
    - El `IDOWNER` no puede salir del equipo sin antes transferir el rol o eliminar el equipo (`409 Conflict`).
 6. **Viajes Compartidos (`/api/trayectos/...`):**
