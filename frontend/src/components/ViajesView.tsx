@@ -1,3 +1,4 @@
+import { CarFront as SectionIcon } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -336,9 +337,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   if (isLoadingRides || isLoadingEvents || isLoadingUsers) {
     return (
       <section className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 section-heading">
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+              <SectionIcon aria-hidden="true" />
               Trayectos Compartidos
             </h1>
             <p className="text-sm text-slate-400">
@@ -370,9 +372,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   if (ridesError || eventsError || usersError) {
     return (
       <section className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 section-heading">
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+              <SectionIcon aria-hidden="true" />
               Trayectos Compartidos
             </h1>
             <p className="text-sm text-slate-400">
@@ -414,9 +417,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     <section className="space-y-6">
       {missingRide && <p role="status" className="text-sm text-amber-300">El viaje del aviso ya no está disponible.</p>}
       {/* Section Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 section-heading">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+            <SectionIcon aria-hidden="true" />
             Trayectos Compartidos
           </h1>
           <p className="text-sm text-slate-400">

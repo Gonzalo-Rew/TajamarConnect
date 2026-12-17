@@ -1,3 +1,4 @@
+import { Brand } from './Brand';
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, GraduationCap, LogOut, UserRound} from "lucide-react";
 import type { AuthenticatedUserDto, NotificacionDto } from "../api/generated/models";
@@ -72,28 +73,29 @@ export function TopNav({
 
   return (
     <header className="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-slate-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-8">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 h-16 flex items-center justify-between gap-2 lg:gap-8">
         <button
           type="button"
           onClick={() => onSelectTab("eventos")}
-          className="font-display text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap
+          className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap
  shrink-0 hover:text-indigo-300 transition-colors cursor-pointer"
         >
-          TajamarConnect
+          <Brand />
         </button>
 
         <nav
           aria-label="Secciones principales"
-          className="hidden md:flex items-center gap-6"
+          className="hidden lg:flex items-center gap-2"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
+                aria-current={isActive ? 'page' : undefined}
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`relative py-2 text-sm font-medium whitespace-nowrap transition-colors
+                className={`relative px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors
  cursor-pointer ${
    isActive ? "text-slate-50" : "text-slate-400 hover:text-slate-200"
  }`}
@@ -110,7 +112,7 @@ export function TopNav({
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           <div className="relative" ref={notifRef}>
             <button
               type="button"
@@ -159,13 +161,16 @@ export function TopNav({
  border-slate-800 hover:border-slate-700 text-sm text-slate-100 transition-colors whitespace-nowrap
  cursor-pointer"
             >
-              <Avatar src={user.imagen} name={fullName} size="sm" />
-              <span className="max-w-[130px] truncate font-medium">
+              <span className="sr-only">Menú de usuario <span className="sm:hidden">{fullName}</span></span>
+              <span aria-hidden="true" className="flex">
+                <Avatar src={user.imagen} name={fullName} size="sm" />
+              </span>
+              <span className="hidden sm:inline max-w-[130px] truncate font-medium">
                 {user.nombre}
               </span>
               {roleLabel && (
                 <span
-                  className={`text-[11px] font-medium ${
+                  className={`hidden sm:inline text-[11px] font-medium ${
                     roleLabel === "Admin" ? "text-indigo-300" : "text-amber-300"
                   }`}
                 >
@@ -177,7 +182,7 @@ export function TopNav({
 
             {menuOpen && (
               <div
-                className="absolute right-0 mt-2 w-72 bg-[#111827] border border-slate-800 rounded-xl
+                className="absolute right-0 mt-2 w-72 max-w-[94vw] bg-[#111827] border border-slate-800 rounded-xl
  shadow-xl py-2 z-50"
               >
                 <div className="px-4 py-3 border-b border-slate-800 space-y-1">
@@ -232,17 +237,18 @@ export function TopNav({
 
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden border-t border-slate-800/70 px-4 py-1.5 flex items-center justify-around
+        className="lg:hidden border-t border-slate-800/70 px-4 py-1.5 flex items-center justify-around
  gap-2"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (
             <button
+              aria-current={isActive ? 'page' : undefined}
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors
+              className={`px-3 py-2 text-xs font-medium rounded-md whitespace-nowrap transition-colors
  cursor-pointer ${
    isActive ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"
  }`}
