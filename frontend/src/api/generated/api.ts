@@ -23,6 +23,7 @@ import type {
   EventoDto,
   EventosListParams,
   ForbiddenResponse,
+  HealthDto,
   HistorialActividadDto,
   LoginRequestDto,
   NotFoundResponse,
@@ -47,6 +48,49 @@ import type {
 } from './models';
 
 import { customFetch } from '../http-client';
+
+/**
+ * @summary Comprueba la conexión a SQL Server
+ */
+export type healthGetResponse200 = {
+  data: HealthDto
+  status: 200
+}
+
+export type healthGetResponse503 = {
+  data: HealthDto
+  status: 503
+}
+    
+export type healthGetResponseSuccess = (healthGetResponse200) & {
+  headers: Headers;
+};
+export type healthGetResponseError = (healthGetResponse503) & {
+  headers: Headers;
+};
+
+export type healthGetResponse = (healthGetResponseSuccess | healthGetResponseError)
+
+export const getHealthGetUrl = () => {
+
+
+  
+
+  return `/api/health`
+}
+
+export const healthGet = async ( options?: RequestInit): Promise<healthGetResponse> => {
+  
+  return customFetch<healthGetResponse>(getHealthGetUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
 
 /**
  * @summary Inicia sesión validando credenciales en el portal institucional

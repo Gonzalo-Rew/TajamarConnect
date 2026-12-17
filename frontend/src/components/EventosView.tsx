@@ -555,23 +555,17 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                 return (
                   <div
                     key={cell.key}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedDate(cell.key ?? todayKey);
-                      setSelectedEventId(dayEvents[0]?.idEvento ?? null);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setSelectedDate(cell.key ?? todayKey);
-                        setSelectedEventId(dayEvents[0]?.idEvento ?? null);
-                      }
-                    }}
-                    className={`min-h-[96px] sm:min-h-[112px] p-2 flex flex-col gap-1.5 cursor-pointer transition-colors ${
+                    className={`relative min-h-[96px] sm:min-h-[112px] p-2 flex flex-col gap-1.5 cursor-pointer transition-colors ${
                       isSelected ? 'bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/60' : 'hover:bg-slate-800/35'
                     }`}
                   >
+                    <button type="button" className="absolute inset-0 w-full cursor-pointer"
+                      aria-label={formatDateKey(cell.key ?? todayKey)}
+                      onClick={() => {
+                        setSelectedDate(cell.key ?? todayKey);
+                        setSelectedEventId(dayEvents[0]?.idEvento ?? null);
+                      }}
+                    />
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-mono-tabular text-xs px-1.5 py-0.5 rounded ${
@@ -600,7 +594,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                             setSelectedDate(getDateKey(evento.fechaHora));
                             setSelectedEventId(evento.idEvento);
                           }}
-                          className={`w-full text-left px-1.5 py-1 rounded text-[11px] truncate flex items-center gap-1.5 cursor-pointer ${
+                          className={`relative w-full text-left px-1.5 py-1 rounded text-[11px] truncate flex items-center gap-1.5 cursor-pointer ${
                             selectedEventId === evento.idEvento
                               ? 'bg-indigo-600 text-white'
                               : 'bg-slate-800/60 text-slate-200 hover:bg-slate-700/60'
@@ -662,22 +656,17 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                   return (
                     <div
                       key={evento.idEvento}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        setSelectedDate(getDateKey(evento.fechaHora));
-                        setSelectedEventId(evento.idEvento);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setSelectedEventId(evento.idEvento);
-                        }
-                      }}
-                      className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
+                      className={`relative p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
                         selectedEventId === evento.idEvento ? 'bg-indigo-500/10' : 'hover:bg-slate-800/35'
                       }`}
                     >
+                      <button type="button" className="absolute inset-0 w-full cursor-pointer"
+                        aria-label={evento.titulo}
+                        onClick={() => {
+                          setSelectedDate(getDateKey(evento.fechaHora));
+                          setSelectedEventId(evento.idEvento);
+                        }}
+                      />
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                           <span className={evento.tipo === EventoTipo.hackathon ? 'text-indigo-300' : 'text-cyan-300'}>
@@ -700,7 +689,7 @@ export function EventosView({ onNavigateToRides, initialEventId, initialTeamId, 
                         </h3>
                         <p className="text-xs text-slate-400 line-clamp-1">{evento.descripcion}</p>
                       </div>
-                      <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                      <div className="relative flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
                         <span className="font-mono-tabular text-xs text-slate-300">
                           {evento.asistentes.length} asistentes
                           {evento.tipo === EventoTipo.hackathon && ` · ${evento.equipos.length} equipos`}
