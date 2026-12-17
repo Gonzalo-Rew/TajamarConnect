@@ -64,7 +64,7 @@ interface UseViajesReturn {
   getEventTitle: (eventId: string) => string | undefined;
 }
 
-export function useViajes(currentUserId: string | null): UseViajesReturn {
+export function useViajes(currentUserId: string | null, initialEventFilter?: number): UseViajesReturn {
   // Raw data from API
   const [rawRides, setRawRides] = useState<TrayectoDto[]>([]);
   const [events, setEvents] = useState<EventoDto[]>([]);
@@ -84,7 +84,7 @@ export function useViajes(currentUserId: string | null): UseViajesReturn {
 
   // Filters
   const [filter, setFilter] = useState<RideFilter>('all');
-  const [eventFilter, setEventFilter] = useState<string>('all');
+  const [eventFilter, setEventFilter] = useState(initialEventFilter?.toString() ?? 'all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Build lookup maps

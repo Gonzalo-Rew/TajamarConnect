@@ -10,7 +10,9 @@ import type { MainTab } from './types/ui';
 
 import type { NotificacionDto } from './api/generated/models';
 
-type NavigationTarget = Pick<NotificacionDto, 'idEvento' | 'idEquipo' | 'idTrayecto'>;
+type NavigationTarget = Pick<NotificacionDto, 'idEvento' | 'idEquipo' | 'idTrayecto'> & {
+  rideEventFilter?: number;
+};
 
 function AuthenticatedApp() {
   const { user, logout } = useAuth();
@@ -40,9 +42,13 @@ function AuthenticatedApp() {
       <main id="contenido" tabIndex={-1} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
         {activeTab === 'eventos' && (
           <EventosView key={navigation} initialEventId={target?.idEvento} initialTeamId={target?.idEquipo}
-            revision={revision} onNavigateToRides={(_idEvento?: number) => navigate('viajes')} />
+            revision={revision} onNavigateToRides={id => navigate('viajes', { rideEventFilter: id })} />
         )}
-        {activeTab === 'viajes' && <ViajesView key={navigation} initialRideId={target?.idTrayecto} revision={revision} onNavigateToEvents={() => navigate('eventos')} />}
+        {activeTab === 'viajes' && (
+          <ViajesView key={navigation} initialRideId={target?.idTrayecto}
+            initialEventFilter={target?.rideEventFilter} revision={revision}
+            onNavigateToEvents={() => navigate('eventos')} />
+        )}
         {activeTab === 'perfil' && <PerfilView />}
         {activeTab === 'actividad' && (
           <ActividadView
