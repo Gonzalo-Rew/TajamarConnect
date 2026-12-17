@@ -27,6 +27,8 @@ export * from './eventoDto';
 export * from './eventoTipo';
 export * from './eventosListParams';
 export * from './forbiddenResponse';
+export * from './healthDto';
+export * from './healthDtoDatabase';
 export * from './historialActividadDto';
 export * from './invitationDecision';
 export * from './loginRequestDto';

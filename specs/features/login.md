@@ -1,6 +1,6 @@
 # Feature 02: Login institucional y sesión
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/login`
 - **Rama de Implementación:** `feat/front-login`
 - **Autor(es):** Equipo Frontend TajamarConnect

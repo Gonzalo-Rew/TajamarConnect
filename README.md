@@ -1,80 +1,44 @@
+<img src="frontend/public/tajamar-connect.svg" width="72" alt="Logo de TajamarConnect">
+
 # TajamarConnect
 
-Monorepo web desarrollado por un equipo de 4 personas bajo metodología estricta de **Spec-Driven Development (SDD)**.
+¿Quién viene al hackathon y cómo llegamos al centro? TajamarConnect conecta eventos, equipos y coche compartido para la comunidad de Tajamar. Una misma persona puede solicitar acceso a un equipo, encontrar un viaje al evento y revisar sus plazas desde Actividad.
 
-## Stack Tecnológico
+**[Guía en vídeo · 50 s](docs/recorrido.mp4)** · [Manual de usuario](docs/manual-usuario.md)
 
-- **Contratos & Specs:** OpenAPI 3.0.3 (`specs/openapi/api.yaml`) + fichas funcionales (`specs/features/`) + modelo de dominio (`specs/domain/`).
-- **Backend (`/backend`):** `.NET 9` Web API + Entity Framework Core 9 + SQL Server + **NSwag** (generación automática de DTOs e interfaces de controladores).
-- **Frontend (`/frontend`):** `Vite + React + TypeScript` (modo estricto) + **Orval** (generación automática de tipos y cliente HTTP tipado).
-- **Reglas para Agentes IA:** `AGENTS.md` (fuente única de verdad), `.cursorrules`, `.github/copilot-instructions.md` y `.agents/rules/sdd-workflow.md`.
+![Eventos y equipos con datos ficticios](docs/capturas/eventos.png)
 
----
+### Ensayo local con datos ficticios
 
-## Estructura del Repositorio
+Con Node 22 y Edge en Windows, ejecuta desde la raíz
 
-```text
-├── specs/       # Fuente única de verdad (OpenAPI, dominio y fichas de features)
-├── backend/     # Solución .NET 9 Web API + EF Core (SQL Server) + NSwag
-├── frontend/    # Aplicación React + Vite + TypeScript estricto + Orval
-├── docs/        # Guía de flujo Git + SDD (docs/git-workflow.md)
-└── .github/     # Plantilla de PR y workflow CI
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix tests ci
+npm --prefix tests run demo
 ```
 
----
+Pulsa **Entrar** en la ventana que se abre. El ensayo usa la interfaz compilada con respuestas simuladas en Playwright. No necesita cuenta del centro ni SQL Server. Para otros sistemas y el acceso institucional, consulta la [instalación](docs/instalacion.md).
 
-## Flujo de Trabajo Git + SDD (`dev` -> `main`)
+### Cómo funciona
 
-> Consulta la guía completa en [`docs/git-workflow.md`](docs/git-workflow.md).
+React, TypeScript y Vite consumen una API .NET 9 con EF Core y SQL Server. [OpenAPI](specs/openapi/api.yaml) define el contrato de NSwag y Orval. Para cambiarlo, integra primero la especificación en dev, regenera con `npm run codegen` y verifica con `npm run verify`.
 
-- **Ramas protegidas:**
-  - `main`: producción estable. **Solo se actualiza mediante Pull Request desde `dev`.**
-  - `dev`: rama de integración continua. Todas las ramas de trabajo salen de `dev` y hacen PR a `dev`.
-- **Convención de ramas:**
-  - `spec/<nombre-feature>`: definir o modificar specs y `specs/openapi/api.yaml`.
-  - `feat/back-<nombre-feature>`: implementación `.NET` tras aprobarse la spec en `dev`.
-  - `feat/front-<nombre-feature>`: implementación Frontend tras aprobarse la spec en `dev`.
-  - `fix/<descripcion>`: corrección de errores.
-  - `chore/<descripcion>`: configuración, CI o dependencias.
-- **Ciclo obligatorio:**
-  1. `spec/<feature>` desde `dev` -> PR a `dev` (revisión cruzada Back + Front) -> merge a `dev`.
-  2. `feat/back-<feature>` y `feat/front-<feature>` desde `dev` en paralelo -> `npm run codegen` -> PR a `dev`.
-  3. Cuando `dev` esté probada y lista, PR de `dev` -> `main`.
+| Para | Consulta |
+|---|---|
+| Entender el diseño | [Arquitectura y diagramas](docs/arquitectura.md) · [Decisiones](docs/decisiones-tecnicas.md) |
+| Revisar datos y permisos | [Base de datos](docs/base-de-datos.md) · [Seguridad](docs/seguridad.md) |
+| Validar cambios | [Pruebas](docs/pruebas.md) · [Flujo Git](docs/git-workflow.md) · [Funcionalidades](specs/features) |
+| Preparar un entorno | [Operación y despliegue](docs/despliegue.md) |
 
----
+### Equipo
 
-## Quickstart Local
+Ejemplos de contribuciones según el historial del repositorio
 
-### Requisitos previos
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-- [Node.js 22+](https://nodejs.org/) y `npm`
-- Instancia de SQL Server local o Docker (opcional para compilar; requerida para que `/api/health` reporte `"database": "connected"`).
+- Gonzalo Calvo Engelmo — viajes, mapa e integración.
+- Iván (TajIvanR05) — equipos y eventos.
+- Marcos Jiménez Vázquez — eventos y viajes.
+- José Alonso García-Tapetado — notificaciones.
 
-### 1. Instalar dependencias y herramientas
-```bash
-dotnet tool restore --tool-manifest backend/.config/dotnet-tools.json
-dotnet restore backend/TajamarConnect.sln
-npm --prefix frontend install
-```
-
-### 2. Validar specs y regenerar código (Back + Front)
-```bash
-npm run spec:lint
-npm run codegen
-```
-
-### 3. Verificar compilación completa
-```bash
-npm run verify
-```
-
-### 4. Arrancar en desarrollo local
-En una terminal (Backend):
-```bash
-dotnet run --project backend/src/TajamarConnect.Api
-```
-En otra terminal (Frontend):
-```bash
-npm --prefix frontend run dev
-```
-Configura tu cadena de conexión local en `backend/src/TajamarConnect.Api/appsettings.Development.json` (o mediante `dotnet user-secrets`).
+[Viajes](docs/capturas/viajes.png) · [Reservas](docs/capturas/reservas.png) · [Actividad móvil](docs/capturas/movil-actividad.png)

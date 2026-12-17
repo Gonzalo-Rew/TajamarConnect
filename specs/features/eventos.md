@@ -1,6 +1,6 @@
 # Feature 04: Eventos, hackathons y equipos
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/eventos`
 - **Rama de Implementación:** `feat/front-eventos`
 - **Autor(es):** Equipo Frontend TajamarConnect

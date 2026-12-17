@@ -1,5 +1,7 @@
 # Bandeja de notificaciones
 
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
+
 ## Consulta y navegación
 
 - Usar Bandeja_List en la campana con páginas de 20 y cursor exclusivo. Conservar Notificaciones_List completo para clientes anteriores. Filtrar siempre por matrícula de destino. El contador global no depende del filtro ni del cursor.
