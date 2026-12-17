@@ -188,3 +188,50 @@ interface RideTrip {
 - [ ] CA-13. Probar direcciones ambiguas, cero resultados, 429, 503, pares incompletos, valores fuera de rango y viajes históricos. Ningún fallo produce marcadores ficticios.
 - [ ] CA-14. Con idUsuario distinto de idCursosUsuarios, comprobar Mis viajes, edición, solicitudes y liberación de plaza usando idCursosUsuarios para identificar al conductor y al pasajero.
 - [ ] CA-15. Ver solo Tajamar al inicio. Publicar un viaje con un punto real, recargar, seleccionarlo y verificar que Google Maps y las coordenadas copiadas coinciden con el punto guardado. Comprobar la copia de dirección y que al deseleccionar desaparecen los marcadores del viaje.
+
+## Viajes recurrentes al centro
+
+Como conductor quiero publicar de una vez los días que voy a Tajamar y poder cancelar una salida concreta sin afectar al resto.
+
+### Publicación
+
+- En «Publicar trayecto», para viajes sin evento, ofrecer «Repetir» con «Una sola vez» por defecto, «De lunes a viernes» y «Elegir días». Permitir seleccionar los días con teclado y anunciar su estado.
+- Usar la fecha de salida como inicio del intervalo y pedir una fecha final incluida. Contar solo los días elegidos. Si el intervalo está invertido, falta la fecha final o no hay salidas, explicar el problema antes de publicar.
+- Mostrar las fechas previstas y el total antes de confirmar. Mantener la hora local de salida, la ruta confirmada en el mapa, las plazas y las condiciones. Si hay vuelta, conservar la hora local y la diferencia de días entre ida y vuelta.
+- Cada salida tiene sus propias plazas y solicitudes. Editar o eliminar una fecha afecta solo a esa fecha. Una solicitud de pasajero no se extiende a otras salidas.
+
+### Contrato de publicación
+
+POST /api/trayectos admite recurrencia opcional solo sin evento. Usar fechaHora como inicio, hasta como fecha final inclusiva y diasSemana ISO (lunes 1 a domingo 7). Generar de 1 a 90 salidas futuras en hora de Madrid. Conservar la hora local incluso al cambiar de horario. Rechazar fechas inexistentes, intervalos vacíos o más de 90 salidas con 400. Publicar atómicamente. Devolver 201 con la primera salida y recargar el listado. El cliente genera un UUID idSerie una vez por intento de publicación y lo conserva en los reintentos. Un UUID ya publicado devuelve 409 sin crear duplicados. Si se omite recurrencia se mantiene el flujo individual.
+
+### Reservas recurrentes del pasajero
+
+Como pasajero quiero solicitar en una sola acción las salidas que necesito de una serie publicada y saber en qué fechas tengo plaza confirmada.
+
+1. Desde una salida de una serie, conservar «Solicitar plaza» y ofrecer «Solicitar varios días». Mostrar únicamente las salidas futuras publicadas de esa serie, ordenadas por fecha, con hora, vuelta si procede y plazas disponibles. No agrupar por coincidencia de conductor, horario o coordenadas.
+2. Permitir elegir un intervalo incluido, marcar de lunes a viernes o elegir días de la semana y desmarcar fechas concretas. Mostrar las fechas finales antes de enviar. No solicitar viajes publicados después de confirmar.
+3. Mostrar sin seleccionar las fechas sin plazas o con solicitud existente, con el motivo en texto. Excluir las salidas propias. Usar casillas con etiquetas de fecha y hora, resumen accesible del total y botón «Solicitar N días» desactivado sin fechas elegibles.
+4. Al confirmar, enviar una solicitud por salida seleccionada. Bloquear el doble envío. Cada solicitud empieza pendiente y se notifica al conductor según las reglas vigentes. Solo una aceptación confirma plaza y consume capacidad en esa salida. El conductor puede aceptar el lunes y rechazar el martes.
+5. Mostrar el resultado por fecha y anunciar el resumen. Si falla una fecha, conservar las solicitudes realizadas. Consultar el estado actualizado antes de reintentar solo los fallos para no duplicar solicitudes ni notificaciones. Si no se puede verificar el resultado, indicarlo como pendiente de comprobación.
+6. Desde «Mis viajes», permitir retirar solicitudes pendientes o liberar plazas aceptadas de una fecha o de varias fechas futuras de la serie. Antes de confirmar, distinguir cuántas solicitudes se retiran y cuántas plazas se liberan. Conservar las fechas no seleccionadas y el historial.
+
+### Contrato y persistencia para identificar la serie
+
+- Añadir a TRAYECTOS una columna ID_SERIE de tipo uniqueidentifier nullable. Usar el UUID de la publicación como identificador común para las salidas de una publicación recurrente. Los viajes individuales y anteriores conservan NULL. No inferir series históricas.
+- Exponer en TrayectoDto el campo de solo lectura idSerie (string, formato uuid, nullable). Agrupar por idSerie desde el listado completo de GET /api/trayectos antes de aplicar filtros de pantalla. Mantener la visibilidad y privacidad de las solicitudes actuales.
+- Reutilizar Trayectos_CreateSolicitud, Trayectos_CancelMySolicitud y Trayectos_RespondSolicitud por idTrayecto mediante el cliente generado. Mantener UNIQUE (IDTRAYECTO, IDPASAJERO). La selección múltiple no requiere otro estado de solicitud ni una reserva global.
+- Separar la creación de la serie, que debe ser atómica, de las solicitudes de pasajeros, que tienen resultado independiente por fecha.
+
+### Criterios de aceptación de recurrencia
+
+- Del lunes 11 al domingo 17 de enero de 2027, «De lunes a viernes» a las 08:00 muestra cinco salidas del 11 al 15. Con vuelta a las 16:00 cada día se crean cinco trayectos con vuelta.
+- Elegir martes y jueves en ese intervalo produce solo los días 12 y 14. Cancelar el 12 conserva el 14 y sus solicitudes.
+- Aceptar una plaza para el lunes no reduce las plazas del martes. Un error de validación no deja salidas parciales.
+- «Una sola vez» conserva el formulario y el contrato actuales.
+
+- Del 11 al 15 de enero de 2027, elegir lunes, miércoles y viernes y excluir el miércoles envía solo dos solicitudes, para los días 11 y 15. Otra serie del mismo conductor con el mismo horario no aparece.
+- Si el lunes ya está solicitado, el martes está completo y el viernes tiene una plaza, seleccionar la semana conserva el lunes, explica la indisponibilidad del martes y permite solicitar el viernes.
+- Si el conductor acepta el lunes y rechaza el viernes, mostrar ambos estados en texto. Liberar el lunes repone una sola plaza y no modifica el viernes.
+- Si se pierde la respuesta del miércoles, comprobar la solicitud existente antes del reintento. No repetir solicitudes del lunes ni del viernes.
+- Retirar en bloque dos pendientes y una aceptada libera exactamente una plaza. Las salidas de la serie no seleccionadas permanecen intactas.
+- Con teclado se pueden seleccionar días, excluir una fecha, confirmar y consultar el resultado. Un viaje individual conserva su flujo de solicitud habitual.

@@ -619,7 +619,7 @@ paths:
               $ref: '#/components/schemas/CreateTrayectoRequestDto'
       responses:
         '201':
-          description: Trayecto publicado
+          description: Trayecto publicado o primera salida de la serie. Un idSerie ya publicado devuelve 409.
           content:
             application/json:
               schema:
@@ -628,6 +628,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}:
     get:
       tags:
@@ -1693,6 +1695,12 @@ components:
         - fechaCreacion
         - solicitudes
       properties:
+        idSerie:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          description: Serie de publicación o null para una salida individual.
         idTrayecto:
           type: integer
           format: int32
@@ -1778,6 +1786,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SolicitudTrayectoDto'
+    RecurrenciaTrayectoDto:
+      type: object
+      additionalProperties: false
+      description: Entre 1 y 90 salidas futuras sin evento, en hora de Madrid. Intervalo inclusivo desde fechaHora. Publicación atómica.
+      required: [idSerie, hasta, diasSemana]
+      properties:
+        idSerie:
+          type: string
+          format: uuid
+          description: UUID de publicación generado por el cliente. Reutilizar al reintentar.
+        hasta:
+          type: string
+          format: date
+        diasSemana:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          description: Días ISO de lunes (1) a domingo (7).
     CreateTrayectoRequestDto:
       description: Pares opcionales durante la transición de clientes. Tras activar la validación en servidor, ambos pares son obligatorios. Coordenadas WGS84 a seis decimales. En altas o cambios de recorrido o vínculo sin evento exigir Tajamar, calle Pío Felipe 12 (40.396916, -3.649841) en un extremo. Incumplir devuelve 400.
       type: object
@@ -1791,6 +1822,8 @@ components:
         - dividirGastos
         - observacionesConductor
       properties:
+        recurrencia:
+          $ref: '#/components/schemas/RecurrenciaTrayectoDto'
         idEvento:
           type: integer
           format: int32

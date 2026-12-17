@@ -141,6 +141,7 @@ Este documento es el registro vivo de entidades persistentes, tablas y convencio
 | Columna SQL | Propiedad C# | Tipo | Nulable | Restricciones / Notas |
 | :--- | :--- | :--- | :--- | :--- |
 | `IDTRAYECTO` | `Idtrayecto` | `int` | No | PK (`IDENTITY`) |
+| `ID_SERIE` | `IdSerie` | `uniqueidentifier` | Sí | UUID común a las salidas de una publicación recurrente, con índice. NULL para viajes individuales. |
 | `IDCONDUCTOR` | `Idconductor` | `int` | No | FK -> `CURSOSUSUARIOSTAJAMAR.IDCURSOSUSUARIOS` |
 | `IDEVENTO` | `Idevento` | `int` | Sí | FK opcional -> `EVENTOS.IDEVENTO` |
 | `ORIGEN` | `Origen` | `nvarchar(150)` | No | Punto de salida |
