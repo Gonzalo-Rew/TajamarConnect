@@ -44,7 +44,7 @@ public sealed class EquiposController(
         var maxAllowed = evento.MaxPorGrupo ?? body.MaxMiembros;
         if (body.MaxMiembros < 2 || body.MaxMiembros > maxAllowed)
         {
-            return ProblemResults.BadRequest($"MAX_MIEMBROS debe estar entre 2 y {maxAllowed}.");
+            return ProblemResults.BadRequest($"El aforo máximo del equipo debe estar entre 2 y {maxAllowed}.");
         }
 
         var alreadyConfirmed = await db.MiembrosEquipoHackathons.AnyAsync(
@@ -65,7 +65,7 @@ public sealed class EquiposController(
 
         if (1 + invitedIds.Count > body.MaxMiembros)
         {
-            return ProblemResults.BadRequest("El número de invitados supera el aforo máximo (MAX_MIEMBROS) del equipo.");
+            return ProblemResults.BadRequest("El número de invitados supera el aforo máximo permitido del equipo.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -175,13 +175,13 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede editar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede editarlo.");
         }
 
         var maxAllowed = equipo.IdeventoNavigation.MaxPorGrupo ?? body.MaxMiembros;
         if (body.MaxMiembros < 2 || body.MaxMiembros > maxAllowed)
         {
-            return ProblemResults.BadRequest($"MAX_MIEMBROS debe estar entre 2 y {maxAllowed}.");
+            return ProblemResults.BadRequest($"El aforo máximo del equipo debe estar entre 2 y {maxAllowed}.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -238,7 +238,7 @@ public sealed class EquiposController(
             var projectedTotal = remainingConfirmedIds.Count + (desiredInvited.Count - removedPending.Count(r => desiredInvited.Contains(r.Idcursosusuarios)));
             if (remainingConfirmedIds.Count + desiredInvited.Count > body.MaxMiembros)
             {
-                return ProblemResults.Conflict("El total de miembros confirmados e invitaciones supera MAX_MIEMBROS.");
+                return ProblemResults.Conflict("El total de miembros confirmados e invitaciones supera el aforo máximo del equipo.");
             }
 
             foreach (var invitedId in newInvites)
@@ -267,7 +267,7 @@ public sealed class EquiposController(
         }
         else if (remainingConfirmedIds.Count > body.MaxMiembros)
         {
-            return ProblemResults.Conflict("MAX_MIEMBROS no puede ser menor que los miembros ya confirmados.");
+            return ProblemResults.Conflict("El aforo máximo no puede ser menor que los miembros ya confirmados.");
         }
 
         equipo.Nombre = body.Nombre.Trim();
@@ -313,7 +313,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede eliminar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede eliminarlo.");
         }
 
         var nombreEquipo = equipo.Nombre;
@@ -476,7 +476,7 @@ public sealed class EquiposController(
         if (equipo.Idowner == user.IdCursosUsuarios)
         {
             return ProblemResults.Conflict(
-                "El responsable del equipo (IDOWNER) no puede salir del equipo sin transferir antes la propiedad o eliminar el equipo.");
+                "El responsable del equipo no puede salir sin transferir antes el liderazgo o eliminar el equipo.");
         }
 
         var miembro = equipo.MiembrosEquipoHackathons
@@ -559,7 +559,7 @@ public sealed class EquiposController(
             var confirmedCount = equipo.MiembrosEquipoHackathons.Count(m => m.Estado == "confirmado");
             if (confirmedCount >= equipo.MaxMiembros)
             {
-                return ProblemResults.Conflict("El equipo ya ha alcanzado el límite de miembros (MAX_MIEMBROS).");
+                return ProblemResults.Conflict("El equipo ya ha alcanzado su límite de miembros.");
             }
 
             invitacion.Estado = "confirmado";
@@ -646,7 +646,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable del equipo (IDOWNER) puede retirar invitaciones.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede retirar invitaciones.");
         }
 
         var invitacion = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -687,7 +687,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable actual (IDOWNER) puede transferir el liderazgo.");
+            return ProblemResults.Forbidden("Solo el responsable actual del equipo puede transferir el liderazgo.");
         }
 
         var nuevoOwnerMiembro = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -707,7 +707,7 @@ public sealed class EquiposController(
             modoInteraccion: "simple",
             tipo: "team_update",
             titulo: $"Eres el nuevo responsable de «{equipo.Nombre}»",
-            mensaje: $"{user.Nombre} te ha transferido la responsabilidad (IDOWNER) del equipo «{equipo.Nombre}».",
+            mensaje: $"{user.Nombre} te ha transferido el liderazgo del equipo «{equipo.Nombre}».",
             estado: "info",
             idEvento: idEvento,
             idEquipo: idEquipo);
@@ -717,7 +717,7 @@ public sealed class EquiposController(
             user.IdCursosUsuarios,
             categoria: "event",
             titulo: $"Has transferido el liderazgo de «{equipo.Nombre}»",
-            detalle: $"Nuevo responsable: IDCURSOSUSUARIOS #{body.NuevoOwnerIdCursosUsuarios}",
+            detalle: "El nuevo responsable ya puede gestionar el equipo.",
             etiquetaEstado: "Transferido",
             tono: "info");
 
