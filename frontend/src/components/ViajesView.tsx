@@ -1,3 +1,4 @@
+import { RepeatFields, SeriesDialog, initialRule, previewDates } from './RideSeries';
 import { CarFront as SectionIcon } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -111,6 +112,10 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
   const [totalSeats, setTotalSeats] = useState<number>(3);
   const [splitExpenses, setSplitExpenses] = useState<boolean>(true);
   const [driverObservations, setDriverObservations] = useState('');
+  const [repeat, setRepeat] = useState(initialRule);
+  const [series, setSeries] = useState<string | null>(null);
+  const publicationId = useRef('');
+  const dates = previewDates(date, repeat);
   const [formError, setFormError] = useState('');
   useEffect(() => {
     if (!showCreateModal) return;
@@ -194,6 +199,8 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     setHasReturn(false);
     setReturnDate(presetDate);
     setReturnTime('18:30');
+    setRepeat(initialRule);
+    publicationId.current = '';
     setEventId(presetEventId);
     setTotalSeats(3);
     setSplitExpenses(true);
@@ -211,6 +218,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
     setHasReturn(ride.hasReturn);
     setReturnDate(ride.returnDate ?? ride.date);
     setReturnTime(ride.returnTime ?? '18:30');
+    setRepeat(initialRule);
     setEventId(ride.eventId ?? '');
     setTotalSeats(ride.totalSeats);
     setSplitExpenses(ride.splitExpenses);
@@ -290,7 +298,14 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
         }
         await updateRide(editingRideId, ridePayload);
       } else {
-        const id = await createRide(ridePayload);
+        if (repeat.enabled && (!dates.length || dates.length > 90)) {
+          setFormError('Elige entre 1 y 90 salidas y una fecha final.');
+          return;
+        }
+        if (repeat.enabled && !publicationId.current) publicationId.current = crypto.randomUUID();
+        const id = await createRide(ridePayload, repeat.enabled ? {
+          idSerie: publicationId.current, hasta: repeat.until, diasSemana: repeat.days,
+        } : undefined);
         setSelectedRideId(String(id));
       }
       if (editingRideId) setSelectedRideId(editingRideId);
@@ -877,10 +892,29 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                     )}
                   </div>
                 )}
+                {ride.idSerie && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 p-3 text-sm text-indigo-200">
+                    <span>Viaje recurrente</span>
+                    {!isDriver && currentUserId && (
+                      <button type="button" className="rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-500"
+                        onClick={() => setSeries(ride.idSerie ?? null)}>
+                        {myRequest ? 'Gestionar reservas' : 'Solicitar varios días'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}
         </div>
+      )}
+
+      {series && currentUserId && (
+        <SeriesDialog rides={rides.filter(r => r.idSerie === series && r.driverId !== currentUserId)}
+          user={currentUserId} close={changed => {
+            setSeries(null);
+            if (changed) void refreshRides();
+          }} />
       )}
 
       {/* Create / Edit Ride Modal */}
@@ -913,6 +947,9 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                 onChange={values => { setStops(values); setFormError(''); }}/>
               <div className="min-w-0 space-y-4">
               <h3 className="text-sm font-semibold text-slate-100">Detalles del viaje</h3>
+              {!editingRideId && !eventId && (
+                <RepeatFields start={date} rule={repeat} change={setRepeat} dates={dates} />
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
@@ -1030,7 +1067,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                 <select
                   id="ride-event"
                   value={eventId}
-                  onChange={(e) => { setEventId(e.target.value); setFormError(''); }}
+                  onChange={(e) => { setEventId(e.target.value); setRepeat(initialRule); setFormError(''); }}
                   className="w-full bg-[#0B1120] border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                 >
                   <option value="">Sin evento vinculado (trayecto general)</option>
@@ -1113,7 +1150,7 @@ export function ViajesView({ onNavigateToEvents, initialRideId, revision }: Viaj
                   disabled={isMutating}
                   className="px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
                 >
-                  {editingRideId ? 'Guardar cambios' : 'Publicar trayecto'}
+                  {editingRideId ? 'Guardar cambios' : repeat.enabled ? 'Publicar serie' : 'Publicar trayecto'}
                 </button>
               </div>
             </form>

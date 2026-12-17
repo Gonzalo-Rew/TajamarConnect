@@ -23,6 +23,8 @@ export interface RideRequest {
 }
 
 export interface RideTrip {
+  idSerie?: string | null;
+  departure: string;
   id: string; // String(idTrayecto)
   idTrayecto: number;
   driverId: string; // String(idConductor) - coincide con idCursosUsuarios del backend
