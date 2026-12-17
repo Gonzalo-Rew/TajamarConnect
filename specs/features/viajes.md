@@ -1,6 +1,6 @@
 # Feature 05: Viajes compartidos (Trayectos)
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/viajes`
 - **Rama de Implementación:** `feat/front-viajes`
 - **Autor(es):** Equipo Frontend TajamarConnect

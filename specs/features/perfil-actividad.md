@@ -1,6 +1,6 @@
 # Feature: Perfil y Actividad
 
-- **Estado:** En Revisión
+- **Estado:** Implementada en dev · verificar criterios en cada entrega
 - **Rama Spec:** `spec/perfil-actividad`
 - **Ramas de Implementación:** `feat/front-perfil-actividad`
 - **Autor(es):** Equipo Frontend (Parte B)

@@ -35,7 +35,28 @@ tags:
     description: Bandeja de notificaciones del usuario
   - name: Actividad
     description: Historial de actividad del usuario
+  - name: Health
+    description: Disponibilidad del servicio
 paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: Health_Get
+      summary: Comprueba la conexión a SQL Server
+      security: []
+      responses:
+        '200':
+          description: Conexión disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthDto'
+        '503':
+          description: Conexión no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthDto'
   /api/auth/login:
     post:
       tags:
@@ -1137,6 +1158,13 @@ components:
           schema:
             $ref: '#/components/schemas/ProblemDetailsDto'
   schemas:
+    HealthDto:
+      type: object
+      required: [database]
+      properties:
+        database:
+          type: string
+          enum: [connected, unavailable]
     ProblemDetailsDto:
       type: object
       additionalProperties: false
