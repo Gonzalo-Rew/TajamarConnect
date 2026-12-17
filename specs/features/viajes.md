@@ -49,11 +49,11 @@ Implementar la pantalla de **Viajes compartidos** (Trayectos) a partir de `campu
 | `Trayectos_List` | Listado con filtros `disponibles`, `dividirGastos`, `mios`, `idEvento`, `q`. |
 | `Trayectos_Create` | Publicar nuevo trayecto (conductor autenticado). |
 | `Trayectos_GetById` | Detalle de un trayecto (para validaciones). |
-| `Trayectos_Update` | Editar trayecto (solo IDCONDUCTOR). |
-| `Trayectos_Delete` | Eliminar trayecto (solo IDCONDUCTOR). |
+| `Trayectos_Update` | Editar trayecto (conductor o moderador). |
+| `Trayectos_Delete` | Eliminar trayecto (conductor o moderador). |
 | `Trayectos_CreateSolicitud` | Solicitar plaza (pasajero). |
 | `Trayectos_CancelMySolicitud` | Retirar propia solicitud. |
-| `Trayectos_RespondSolicitud` | Aceptar/Rechazar solicitud (solo IDCONDUCTOR). |
+| `Trayectos_RespondSolicitud` | Aceptar/Rechazar solicitud (conductor o moderador). |
 | `Eventos_List` | Cargar eventos para el select de "Evento relacionado" y filtro. |
 | `Usuarios_List` | (Opcional) Para mostrar datos de conductor/pasajeros si no vienen en el DTO. |
 
@@ -65,7 +65,7 @@ Todas las operaciones se invocan mediante el cliente generado por Orval en `fron
 
 1. **Fechas**: Se envían/reciben como ISO local (`YYYY-MM-DDTHH:mm:ss`). `fechaHoraVuelta` obligatoria y `> fechaHora` cuando `tieneVuelta = true`.
 2. **Plazas**: `plazasTotales` entre 1 y 8. Al editar, no se puede reducir por debajo de las solicitudes ya `aceptadas`.
-3. **Conductor**: No puede solicitar plaza en su propio trayecto. Solo él ve botones editar/eliminar y panel de solicitudes.
+3. **Conductor**: No puede solicitar plaza en su propio trayecto. Él y los moderadores ven editar/eliminar y panel de solicitudes.
 4. **Pasajero**: Una sola solicitud por trayecto (`UNIQUE (IDTRAYECTO, IDPASAJERO)`). Si ya fue aceptada, el botón pasa a "Liberar plaza".
 5. **Mapa**. Mostrar únicamente puntos confirmados. Ver la propuesta de la sección 9.
 6. **Evento vinculado**: Opcional. Si se selecciona, el trayecto aparece en el detalle del evento (`EventoDetalleDto.trayectos`).
@@ -144,8 +144,8 @@ interface RideTrip {
 - [ ] **CA-1:** El listado muestra trayectos del backend con filtros funcionando (tipo, evento, búsqueda, "mis viajes").
 - [ ] **CA-2:** El mapa muestra los extremos confirmados del viaje; clic en lista ↔ highlight en mapa y viceversa.
 - [ ] **CA-3:** Crear trayecto válido (ida, ida+vuelta, con/sin evento, dividir gastos) persiste y aparece en lista.
-- [ ] **CA-4:** Editar trayecto (solo conductor) actualiza y notifica; validación de plazas ≥ aceptadas.
-- [ ] **CA-5:** Eliminar trayecto (solo conductor) borra y notifica a pasajeros.
+- [ ] **CA-4:** Editar trayecto (conductor o moderador) actualiza y notifica; validación de plazas ≥ aceptadas.
+- [ ] **CA-5:** Eliminar trayecto (conductor o moderador) borra y notifica a pasajeros.
 - [ ] **CA-6:** Pasajero puede solicitar plaza, ver estado (pendiente/aceptada/rechazada), retirar o liberar.
 - [ ] **CA-7:** Conductor ve solicitudes con observaciones del pasajero; puede aceptar (si hay plazas) o rechazar.
 - [ ] **CA-8:** Navegación a Eventos (`onNavigateToEvents`) y filtro por evento funcionan.
@@ -170,7 +170,7 @@ interface RideTrip {
 - Usar Leaflet y OpenStreetMap. Centrar en [Tajamar, C/ Pío Felipe, 12, Madrid](https://www.tajamar.es/contacto/). La opción Tajamar usa el [portal 12 de la calle Pío Felipe según CartoCiudad](https://www.cartociudad.es/geocoder/api/geocoder/candidates?q=Calle%20Pio%20Felipe%2012%2C%20Madrid&limit=10), identificador municipal 13.PV.MUN_280790295025 (40.396916, -3.649841), sin identificarlo como puerta de recogida. Ofrecerlo inicialmente como destino y permitir invertir el sentido.
 - Sin evento, un extremo debe coincidir con las coordenadas del centro redondeadas a seis decimales. El servidor normaliza su etiqueta a Tajamar. Escribir solo el nombre no acredita el punto. Con evento existente, ambos extremos son libres. Si el usuario quita el evento, validar de nuevo sin sobrescribir su selección.
 - Exigir ambas ubicaciones completas en altas y al cambiar cualquier etiqueta, posición o vínculo en edición. Responder 400 si incumplen la regla. En edición, omitir un par conserva el anterior si la etiqueta no cambia. Al cambiar una etiqueta exigir su par explícito. Rechazar pares parciales. Durante la transición admitir altas antiguas sin ninguna coordenada. Publicar los clientes compatibles antes de activar la exigencia en servidor y marcar los cuatro campos como requeridos en OpenAPI en la siguiente revisión.
-- La eliminación de un evento conserva los viajes y sus puntos al desvincularlos. Admitir cambios ajenos al recorrido en viajes desvinculados o históricos. Mostrar «Ubicación sin confirmar» para extremos sin coordenadas y omitir sus marcadores. Nunca inventar puntos.
+- La eliminación del evento borra también sus trayectos vinculados y sus solicitudes en la misma transacción. Los demás viajes permanecen intactos. Admitir cambios ajenos al recorrido en viajes desvinculados o históricos. Mostrar «Ubicación sin confirmar» para extremos sin coordenadas y omitir sus marcadores. Nunca inventar puntos.
 
 ### Selección y búsqueda
 
@@ -235,3 +235,15 @@ Como pasajero quiero solicitar en una sola acción las salidas que necesito de u
 - Si se pierde la respuesta del miércoles, comprobar la solicitud existente antes del reintento. No repetir solicitudes del lunes ni del viernes.
 - Retirar en bloque dos pendientes y una aceptada libera exactamente una plaza. Las salidas de la serie no seleccionadas permanecen intactas.
 - Con teclado se pueden seleccionar días, excluir una fecha, confirmar y consultar el resultado. Un viaje individual conserva su flujo de solicitud habitual.
+
+## Periodo del listado
+
+- Seleccionar esta semana (lunes a domingo), este mes o todas las fechas (predeterminado). Mostrar por defecto solo elementos vigentes mediante «Ocultar pasados», desactivable. El calendario de eventos queda al margen de ambos filtros.
+- Comparar el inicio con el intervalo en hora local del campus. Considerar pasado tras la fecha final o vuelta, usando el inicio cuando no haya fin. Combinar con los demás filtros y comprobar cambios de mes y semana.
+
+## Series en el listado
+
+- Mostrar una sola tarjeta por idSerie tras aplicar los filtros, con distintivo de recurrencia, número de salidas visibles y selector de fecha y hora. Elegir inicialmente la próxima salida visible o la última si todas son pasadas. Cada trayecto sin serie mantiene su tarjeta.
+- El mapa, las plazas, la edición y el borrado operan sobre la fecha elegida. Conservar la selección múltiple de reservas. Un enlace directo debe revelar la fecha solicitada, incluso si es pasada.
+
+PROFESOR y ADMINISTRADOR pueden modificar y borrar viajes ajenos y responder solicitudes como moderadores. Mantener la identidad del conductor y las acciones personales de pasajero.

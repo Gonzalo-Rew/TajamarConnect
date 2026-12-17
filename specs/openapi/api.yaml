@@ -144,6 +144,136 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/perfil/{idCursosUsuarios}:
+    put:
+      tags: [Perfil]
+      summary: Actualiza observaciones y vehículo de otra matrícula como profesor o administrador
+      operationId: Perfil_Moderate
+      parameters:
+        - name: idCursosUsuarios
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePerfilRequestDto'
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/solicitudes-equipo:
+    get:
+      tags: [Equipos]
+      summary: Lista solicitudes pendientes propias o gestionadas del evento
+      operationId: Equipos_ListRequests
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Operación realizada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificacionDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes:
+    post:
+      tags: [Equipos]
+      summary: Solicita acceso al responsable del equipo
+      operationId: Equipos_RequestAccess
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: idEquipo
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/eventos/{idEvento}/equipos/{idEquipo}/solicitudes/responder:
+    post:
+      tags: [Equipos]
+      summary: Responsable o moderador resuelve una solicitud mediante idNotificacion obligatorio
+      operationId: Equipos_RespondRequest
+      parameters:
+        - name: idEvento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: idEquipo
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondInvitationRequestDto'
+      responses:
+        '204':
+          description: Operación realizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/categorias:
     get:
       tags:
@@ -241,7 +371,7 @@ paths:
     put:
       tags:
         - Eventos
-      summary: Edita un evento (solo IDORGANIZADOR o ADMINISTRADOR) y notifica a los asistentes
+      summary: Edita un evento (organizador o moderador) y notifica a los asistentes
       operationId: Eventos_Update
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -269,7 +399,7 @@ paths:
     delete:
       tags:
         - Eventos
-      summary: Elimina un evento en transacción, desvincula trayectos y notifica a los inscritos
+      summary: Elimina un evento en transacción, elimina sus trayectos y solicitudes y notifica a los inscritos
       operationId: Eventos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -352,7 +482,7 @@ paths:
     put:
       tags:
         - Equipos
-      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (solo IDOWNER)
+      summary: Actualiza nombre, idea, MAX_MIEMBROS e invitados del equipo (responsable o moderador)
       operationId: Equipos_Update
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -383,7 +513,7 @@ paths:
     delete:
       tags:
         - Equipos
-      summary: Elimina el equipo (solo IDOWNER), avisa a sus miembros y desactiva sus avisos pendientes
+      summary: Elimina el equipo (responsable o moderador), avisa a sus miembros y desactiva sus avisos pendientes
       operationId: Equipos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -471,7 +601,7 @@ paths:
     delete:
       tags:
         - Equipos
-      summary: Retira una invitación pendiente concreta (solo IDOWNER)
+      summary: Retira una invitación pendiente concreta (responsable o moderador)
       operationId: Equipos_CancelInvitation
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -495,7 +625,7 @@ paths:
     patch:
       tags:
         - Equipos
-      summary: Transfiere IDOWNER a otro miembro confirmado (solo IDOWNER actual)
+      summary: Transfiere IDOWNER a otro miembro confirmado (responsable o moderador)
       operationId: Equipos_TransferOwner
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
@@ -650,7 +780,7 @@ paths:
     put:
       tags:
         - Trayectos
-      summary: Modifica el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      summary: Modifica el trayecto (conductor o moderador) y notifica a los pasajeros
       operationId: Trayectos_Update
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
@@ -680,7 +810,7 @@ paths:
     delete:
       tags:
         - Trayectos
-      summary: Elimina el trayecto (solo IDCONDUCTOR) y notifica a los pasajeros
+      summary: Elimina el trayecto (conductor o moderador) y notifica a los pasajeros
       operationId: Trayectos_Delete
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
@@ -735,7 +865,7 @@ paths:
     patch:
       tags:
         - Trayectos
-      summary: Acepta o rechaza una solicitud de trayecto (solo IDCONDUCTOR)
+      summary: Acepta o rechaza una solicitud de trayecto (conductor o moderador)
       operationId: Trayectos_RespondSolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
