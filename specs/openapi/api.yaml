@@ -224,6 +224,7 @@ paths:
           schema:
             type: integer
             format: int32
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Operación realizada
@@ -261,6 +262,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RespondInvitationRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Operación realizada
@@ -340,6 +342,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEventoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Evento creado correctamente
@@ -351,6 +354,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}:
     get:
       tags:
@@ -381,6 +386,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateEventoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Evento actualizado
@@ -396,6 +402,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags:
         - Eventos
@@ -403,6 +411,7 @@ paths:
       operationId: Eventos_Delete
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Evento eliminado correctamente
@@ -412,6 +421,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/asistencia:
     post:
       tags:
@@ -420,6 +431,7 @@ paths:
       operationId: Eventos_Attend
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Asistencia registrada
@@ -440,6 +452,7 @@ paths:
       operationId: Eventos_CancelAttendance
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Asistencia cancelada
@@ -463,6 +476,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEquipoHackathonRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Equipo creado correctamente
@@ -493,6 +507,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateEquipoHackathonRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Equipo actualizado
@@ -518,6 +533,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Equipo eliminado
@@ -527,6 +543,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/equipos/{idEquipo}/unirse:
     post:
       tags:
@@ -536,6 +554,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Usuario unido al equipo
@@ -558,6 +577,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IdEventoParam'
         - $ref: '#/components/parameters/IdEquipoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Salida del equipo completada
@@ -582,6 +602,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RespondInvitationRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Respuesta a invitación procesada
@@ -612,6 +633,7 @@ paths:
           schema:
             type: integer
             format: int32
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Invitación retirada
@@ -621,6 +643,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/eventos/{idEvento}/equipos/{idEquipo}/owner:
     patch:
       tags:
@@ -636,6 +660,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TransferOwnerRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Liderazgo transferido
@@ -651,6 +676,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/ubicaciones:
     get:
       tags:
@@ -747,6 +774,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Trayecto publicado o primera salida de la serie. Un idSerie ya publicado devuelve 409.
@@ -790,6 +818,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Trayecto actualizado
@@ -814,6 +843,7 @@ paths:
       operationId: Trayectos_Delete
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Trayecto eliminado
@@ -823,6 +853,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}/solicitudes:
     post:
       tags:
@@ -831,6 +863,7 @@ paths:
       operationId: Trayectos_CreateSolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '201':
           description: Solicitud creada
@@ -854,6 +887,7 @@ paths:
       operationId: Trayectos_CancelMySolicitud
       parameters:
         - $ref: '#/components/parameters/IdTrayectoParam'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '204':
           description: Solicitud retirada
@@ -861,6 +895,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/trayectos/{idTrayecto}/solicitudes/{idSolicitud}:
     patch:
       tags:
@@ -881,6 +917,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RespondSolicitudTrayectoRequestDto'
+      description: Tras el cierre solo los moderadores pueden editar o borrar eventos, equipos o viajes. Las operaciones de participación vencidas y nuevos vínculos a eventos finalizados devuelven 409.
       responses:
         '200':
           description: Solicitud actualizada
