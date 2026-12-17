@@ -37,7 +37,7 @@ public sealed class PerfilController(
 
         if (user.IdCursosUsuarios <= 0)
         {
-            return ProblemResults.BadRequest("El usuario no tiene una matrícula activa en CURSOSUSUARIOSTAJAMAR.");
+            return ProblemResults.BadRequest("No tienes una matrícula activa para realizar esta acción.");
         }
 
         var perfil = await db.PerfilesCampuses

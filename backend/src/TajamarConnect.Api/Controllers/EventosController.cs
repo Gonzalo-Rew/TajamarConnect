@@ -427,7 +427,7 @@ public sealed class EventosController(
         if (isTeamOwner)
         {
             return ProblemResults.Conflict(
-                "No puedes cancelar tu asistencia mientras seas responsable (IDOWNER) de un equipo en este hackathon. Transfiere el liderazgo o elimina el equipo primero.");
+                "No puedes cancelar tu asistencia mientras seas responsable de un equipo en este hackathon. Transfiere el liderazgo o elimina el equipo primero.");
         }
 
         var membresias = await db.MiembrosEquipoHackathons
@@ -483,14 +483,14 @@ public sealed class EventosController(
     {
         if (fechaHoraFin is not null && fechaHoraFin.Value <= fechaHora)
         {
-            return "FECHA_HORA_FIN debe ser posterior a FECHA_HORA.";
+            return "La fecha y hora de finalización debe ser posterior al inicio.";
         }
 
         if (tipo == EventoTipo.Hackathon)
         {
             if (maxPorGrupo is null || maxPorGrupo.Value < 2)
             {
-                return "En un hackathon, MAX_POR_GRUPO es obligatorio y debe ser >= 2.";
+                return "En un hackathon, el aforo máximo por equipo es obligatorio y debe ser de al menos 2 miembros.";
             }
 
             if (categoriaIds is { Count: > 0 })

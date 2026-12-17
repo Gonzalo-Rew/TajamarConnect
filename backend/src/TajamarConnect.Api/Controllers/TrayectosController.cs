@@ -102,12 +102,12 @@ public sealed class TrayectosController(
 
         if (body.TieneVuelta && (body.FechaHoraVuelta is null || body.FechaHoraVuelta.Value <= body.FechaHora))
         {
-            return ProblemResults.BadRequest("Si TIENE_VUELTA = 1, FECHA_HORA_VUELTA es obligatoria y debe ser posterior a FECHA_HORA.");
+            return ProblemResults.BadRequest("Si el trayecto incluye vuelta, la fecha y hora de vuelta es obligatoria y debe ser posterior a la ida.");
         }
 
         if (body.PlazasTotales < 1)
         {
-            return ProblemResults.BadRequest("PLAZAS_TOTALES debe ser al menos 1.");
+            return ProblemResults.BadRequest("El número de plazas debe ser al menos 1.");
         }
 
         var trayecto = new Trayecto
@@ -217,18 +217,18 @@ public sealed class TrayectosController(
 
         if (trayecto.Idconductor != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede modificar el trayecto.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede modificarlo.");
         }
 
         if (body.TieneVuelta && (body.FechaHoraVuelta is null || body.FechaHoraVuelta.Value <= body.FechaHora))
         {
-            return ProblemResults.BadRequest("Si TIENE_VUELTA = 1, FECHA_HORA_VUELTA es obligatoria y debe ser posterior a FECHA_HORA.");
+            return ProblemResults.BadRequest("Si el trayecto incluye vuelta, la fecha y hora de vuelta es obligatoria y debe ser posterior a la ida.");
         }
 
         var acceptedCount = trayecto.SolicitudesTrayectos.Count(s => s.Estado == "aceptada");
         if (body.PlazasTotales < acceptedCount)
         {
-            return ProblemResults.Conflict($"PLAZAS_TOTALES ({body.PlazasTotales}) no puede ser menor que las solicitudes ya aceptadas ({acceptedCount}).");
+            return ProblemResults.Conflict($"El número de plazas ({body.PlazasTotales}) no puede ser menor que las solicitudes ya aceptadas ({acceptedCount}).");
         }
 
         if (body.IdEvento is int eventId && !await db.Eventos.AnyAsync(e => e.Idevento == eventId, cancellationToken))
@@ -307,7 +307,7 @@ public sealed class TrayectosController(
 
         if (trayecto.Idconductor != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede cancelar o eliminar el trayecto.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede cancelarlo o eliminarlo.");
         }
 
         var pasajerosAfectados = trayecto.SolicitudesTrayectos
@@ -524,7 +524,7 @@ public sealed class TrayectosController(
 
         if (trayecto.Idconductor != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el conductor (IDCONDUCTOR) puede aceptar o rechazar solicitudes.");
+            return ProblemResults.Forbidden("Solo el conductor del trayecto puede aceptar o rechazar solicitudes.");
         }
 
         var solicitud = trayecto.SolicitudesTrayectos

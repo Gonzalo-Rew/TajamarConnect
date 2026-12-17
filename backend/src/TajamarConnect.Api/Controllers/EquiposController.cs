@@ -175,7 +175,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede editar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede editarlo.");
         }
 
         var maxAllowed = equipo.IdeventoNavigation.MaxPorGrupo ?? body.MaxMiembros;
@@ -313,7 +313,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable (IDOWNER) puede eliminar el equipo.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede eliminarlo.");
         }
 
         var nombreEquipo = equipo.Nombre;
@@ -464,7 +464,7 @@ public sealed class EquiposController(
         if (equipo.Idowner == user.IdCursosUsuarios)
         {
             return ProblemResults.Conflict(
-                "El responsable del equipo (IDOWNER) no puede salir del equipo sin transferir antes la propiedad o eliminar el equipo.");
+                "El responsable del equipo no puede salir sin transferir antes el liderazgo o eliminar el equipo.");
         }
 
         var miembro = equipo.MiembrosEquipoHackathons
@@ -634,7 +634,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable del equipo (IDOWNER) puede retirar invitaciones.");
+            return ProblemResults.Forbidden("Solo el responsable del equipo puede retirar invitaciones.");
         }
 
         var invitacion = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -675,7 +675,7 @@ public sealed class EquiposController(
 
         if (equipo.Idowner != user.IdCursosUsuarios)
         {
-            return ProblemResults.Forbidden("Solo el responsable actual (IDOWNER) puede transferir el liderazgo.");
+            return ProblemResults.Forbidden("Solo el responsable actual del equipo puede transferir el liderazgo.");
         }
 
         var nuevoOwnerMiembro = equipo.MiembrosEquipoHackathons.FirstOrDefault(
@@ -695,7 +695,7 @@ public sealed class EquiposController(
             modoInteraccion: "simple",
             tipo: "team_update",
             titulo: $"Eres el nuevo responsable de «{equipo.Nombre}»",
-            mensaje: $"{user.Nombre} te ha transferido la responsabilidad (IDOWNER) del equipo «{equipo.Nombre}».",
+            mensaje: $"{user.Nombre} te ha transferido el liderazgo del equipo «{equipo.Nombre}».",
             estado: "info",
             idEvento: idEvento,
             idEquipo: idEquipo);
@@ -705,7 +705,7 @@ public sealed class EquiposController(
             user.IdCursosUsuarios,
             categoria: "event",
             titulo: $"Has transferido el liderazgo de «{equipo.Nombre}»",
-            detalle: $"Nuevo responsable: IDCURSOSUSUARIOS #{body.NuevoOwnerIdCursosUsuarios}",
+            detalle: "El nuevo responsable ya puede gestionar el equipo.",
             etiquetaEstado: "Transferido",
             tono: "info");
 
